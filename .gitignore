@@ -1,0 +1,16 @@
+.venv/
+.env
+.env.*
+!.env.example
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+mlruns/
+data/raw/
+data/processed/
+reports/generated/
+*.db
+*.log
+*.egg-info/
+build/
+dist/

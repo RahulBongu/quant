@@ -1,0 +1,45 @@
+# Implementation roadmap (phases, gates, evidence)
+
+Canonical sequence: Build Playbook §4/§6 + Flowchart 04_build_roadmap
+("each stage must pass before the next; tests pass + evidence logged").
+Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
+
+| Phase | Build | Exit condition (source) | Status | Evidence |
+|---|---|---|---|---|
+| 0 Foundation spike | WSL/Linux env, clean repo, pinned versions, tests, one minimal engine example | Reproducible clean install; recorded version; minimal test passes | **PASS** | reports/phase-0.md; spike SPIKE_PASS; 42 tests |
+| 1 Data layer | Historical loader, raw immutable archive, UTC normalisation, data checks | Duplicate/gap/outlier report; rerun produces same dataset hash | **PASS** (deterministic normalisation; live window refetch naturally differs) | 500-bar Binance fetch, validation ok=true, manifest+Parquet; test_data.py |
+| 2 Baselines | Trend, breakout, mean-reversion | Unit tests; clear signal timing; no future-data leakage | **PASS** | test_strategies.py (truncation invariance) |
+| 3 Simulator | Fee, spread, slippage, funding, fill, latency assumptions | Test cases show how each cost/assumption affects results | **PASS** | test_ledger_simulator.py; demo + real-data cost sensitivity |
+| 4 Research factory | StrategySpec; sandboxed candidates; experiment tracker | Every run reproducible from version + config + data ID | **PARTIAL** | Specs/registry/tracker/diagnose implemented+tested; MLflow/LangGraph/Optuna deferred (D-006) |
+| 5 Safety core | Portfolio risk gateway, order state machine, reconciliation, kill switch | Failure/duplicate/restart tests pass; no agent can bypass it | **PASS** | test_risk_and_orders.py |
+| 6 Paper runtime | Live market feed + simulated orders; dashboard/alerts | Sustained paper run, no unexplained state mismatch | **PARTIAL** | Replay paper runtime + fault injection pass; sustained live-feed run NOT VERIFIED |
+| 7 Promotion review | Predeclared statistical + operational criteria; rollback drill | Independent review signs off; criteria not changed post hoc | **NOT READY** | Gate function exists; no candidate meets gates on current evidence (D-009); no independent reviewer |
+| 8 Restricted live pilot | Venue/legal/operational gates; separate key + authorisation | Explicit manual authorisation; very small scope; kill-switch path | **DISABLED** | Intentionally not implemented; LIVE_TRADING_ENABLED=False |
+
+## Flowchart-derived requirements baked into the phases
+
+- **01_architecture**: research/data → factory → screening → event simulation →
+  independent evaluation gate ("pass only") → registry → runtime → independent
+  risk gateway (allow/reject) → paper venue first → telemetry → learning analyst
+  proposes hypotheses but never bypasses gates; telemetry also recalibrates
+  simulation assumptions (dashed edge).
+- **02_learning_loop**: observe → diagnose (labelled hypothesis) → one change
+  per experiment → versioned candidate → backtest/stress → independent review →
+  predeclared-gates diamond → no: archive with immutable evidence, loop to new
+  hypothesis; yes: paper trade → promotion review (no automatic live activation).
+- **03_execution_flow**: validated feed → concurrent workers → intent queue →
+  portfolio risk check → decision diamond (fail/stale/uncertain → reject logged,
+  no blind retry; pass → order manager, unique IDs, bounded retries) → paper
+  venue → reconcile (unknown state ⇒ stop new risk) → metrics/audit (dashed
+  feedback, not direct self-edit).
+- **04_build_roadmap**: Phases 0–8 strictly gated as table above.
+
+## Next concrete steps
+
+1. Phase 6 completion: bounded public-feed polling source + sustained
+   multi-hour paper run with daily report/incident log (no rule changes mid-run).
+2. Longer dataset (paginated months of BTCUSDT 1m) + walk-forward evaluation
+   before any Phase 7 discussion; keep holdout discipline.
+3. Dependency/security scan (pip-audit) and secrets review before any
+   network-facing runtime.
+4. Decide MLflow vs JSON tracker based on experiment volume (D-006).

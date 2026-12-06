@@ -1,0 +1,12 @@
+iniconfig==2.3.1
+nautilus-trader==2.0.0rc10
+numpy==2.5.5
+packaging==26.4
+pandas==3.1.2
+pluggy==1.7.0
+pyarrow==26.0.1
+pygments==2.21.0
+pytest==9.2.0
+python-dateutil==4.0.0
+ruff==0.17.6
+tzdata==2026.6

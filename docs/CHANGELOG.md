@@ -1,0 +1,25 @@
+# Changelog
+
+## 0.1.0 — 2026-12-06 (Phases 0–6 core, session 1)
+
+- Phase 0: WSL/uv/Python 3.13.18 environment, pinned
+  `nautilus_trader==2.0.0rc10`, adapted official synthetic backtest spike
+  (`scripts/nautilus_spike.py`, SPIKE_PASS), pytest/ruff harness.
+- Phase 1: Binance public BTCUSDT 1m loader, immutable raw archive,
+  deterministic CSV + Parquet normalization, SHA-256 manifests, validation
+  (duplicates/gaps/monotonic/OHLC/outliers). Verified on 500 live bars.
+- Phase 2: StrategySpec + causal EMA-trend/breakout/mean-reversion baselines.
+- Phase 3: Decimal ledger (fees/funding/P&L/drawdown), optimistic/base/
+  pessimistic cost simulator with next-bar execution and partial fills,
+  chronological splits + holdout guard.
+- Phase 4: strategy registry, append-only experiment tracker, predeclared
+  paper-only promotion gates, deterministic failure diagnosis.
+- Phase 5: fail-closed portfolio risk gateway, kill switch, order state
+  machine, idempotent order manager, reconciliation, restart snapshots.
+- Phase 6: replay paper runtime with stale/disconnect fault injection and
+  structured operational reports.
+- Docs: roadmap, traceability, decisions (D-001..D-009), architecture,
+  risk/security, test report, phase-0 report.
+
+Explicitly not included: live trading (disabled), MLflow/LangGraph/Optuna
+(D-006), sustained live-feed paper run (next step).
