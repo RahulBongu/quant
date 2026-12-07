@@ -23,6 +23,7 @@ from pathlib import Path
 from quant_lab.backtest.simulator import BASE, PESSIMISTIC
 from quant_lab.backtest.walkforward import evaluate_walk_forward
 from quant_lab.data.aggregation import aggregate_bars, bars_per_day, funding_interval_bars
+from quant_lab.data.funding import load_funding
 from quant_lab.data.store import csv_to_bars
 from quant_lab.strategies.baselines import (
     breakout_targets,
@@ -30,6 +31,7 @@ from quant_lab.strategies.baselines import (
     breakout_v3_targets,
     ema_trend_targets,
     ema_trend_v2_targets,
+    make_mean_reversion_v4,
     mean_reversion_targets,
     mean_reversion_v2_targets,
     mean_reversion_v3_targets,
@@ -50,7 +52,6 @@ V3 = {
     "mean_reversion_v3": mean_reversion_v3_targets,
     "breakout_v3": breakout_v3_targets,
 }
-VARIANT_SETS = {"v1": V1, "v2": V2, "v3": V3}
 TIMEFRAME_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "60m": 60}
 
 
@@ -59,7 +60,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--csv", type=Path, default=None)
     parser.add_argument("--instrument", default="BTCUSDT")
     parser.add_argument("--timeframes", default="1m", help="comma list: 1m,5m,15m,60m")
-    parser.add_argument("--variants", default="v1", help="v1/v2/v3/both or comma list")
+    parser.add_argument("--variants", default="v1", help="v1/v2/v3/v4/both or comma list")
+    parser.add_argument("--funding", type=Path, default=None, help="funding JSON (required for v4)")
     parser.add_argument("--train-days", type=float, default=7.0)
     parser.add_argument("--test-days", type=float, default=1.0)
     parser.add_argument("--step-days", type=float, default=1.0)
@@ -90,12 +92,19 @@ def main(argv: list[str] | None = None) -> int:
     strategies: dict = {}
     tokens = {t.strip() for t in args.variants.split(",") if t.strip()}
     if "both" in tokens:
-        tokens = {"v1", "v2", "v3"}
-    if not tokens or not tokens <= set(VARIANT_SETS):
+        tokens = {"v1", "v2", "v3", "v4"}
+    variant_sets: dict[str, dict] = {"v1": V1, "v2": V2, "v3": V3}
+    if "v4" in tokens:
+        if args.funding is None or not args.funding.exists():
+            print(f"FUNDING_NOT_FOUND: {args.funding}")
+            return 2
+        f_times, f_rates = load_funding(args.funding)
+        variant_sets["v4"] = {"mean_reversion_v4": make_mean_reversion_v4(f_times, f_rates)}
+    if not tokens or not tokens <= set(variant_sets):
         print(f"UNSUPPORTED_VARIANTS: {args.variants}")
         return 2
     for token in sorted(tokens):
-        strategies.update(VARIANT_SETS[token])
+        strategies.update(variant_sets[token])
 
     bars_1m = csv_to_bars(csv_path.read_bytes())
     grid: dict[str, dict] = {}

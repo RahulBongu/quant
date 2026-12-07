@@ -60,11 +60,15 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   165 folds: filters cut costs ~25% and pessimistic losses, but no edge —
   best cells (MRv2/MRv3@60m) base-positive ~+80/fold noise-level,
   pessimistic-negative. Baselines remain comparators; holdout UNSPENT.
+- Funding-gate hypothesis (2026-12-07): perp funding plumbing (540 records,
+  180d) + MRv4 (MRv3 + funding-sign entry gate, predeclared pass bar).
+  Rejected: fails both criteria @60m (base +1,845 < MRv3 +13,247;
+  pessimistic −12,624 < 0). Funding sign alone carries no usable edge here.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **85 passed**, Ruff clean. Windows Python: 82 passed, 3 skipped.
+WSL: **91 passed**, Ruff clean. Windows Python: 88 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -92,11 +96,10 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Owner decision. Evidence so far: baseline families (trend/breakout/MR,
-turnover- and regime-filtered) all sit at gross ≈ costs on 180d; the
-near-breakeven MR@60m family is the only base-cost-positive area and is
-pessimistic-negative. Remaining levers: richer features/signals (true
-research), different instruments, or accept research-only posture and
-accumulate operational paper evidence. Holdout (final 7d in 180d set)
-remains UNSPENT until a candidate passes predeclared gates. No Phase 7
-without independent review; no live work without explicit authorisation.
+Owner decision. Tested and rejected: price-only baselines (v1–v3 filters)
+and funding-sign gating — all gross ≈ costs or worse at 180d. Remaining
+ideas: open-interest/order-book features (more plumbing), other
+instruments, multi-asset signals, or research-only posture with periodic
+longer paper sessions. Holdout (final 7d in 180d set) remains UNSPENT
+until a candidate passes predeclared gates. No Phase 7 without
+independent review; no live work without explicit authorisation.

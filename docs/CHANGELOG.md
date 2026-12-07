@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 — 2026-12-07 (funding-rate gate hypothesis — rejected)
+
+- Regime breakdown: MR@60m base-positive every month Jun–Nov (diffuse,
+  not single-regime).
+- Perp funding history (540 records/180d) + loader; MRv4 = MRv3 +
+  funding-sign entry gate with predeclared pass bar (pessimistic > 0 and
+  base > MRv3, same folds).
+- Result: fails both criteria @60m (base +1,845 vs +13,247; pessimistic
+  −12,624). Hypothesis rejected on evidence; no promotion. 91 tests pass.
+
 ## 0.6.0 — 2026-12-07 (180d dataset + regime-filtered v3)
 
 - 180-day paginated history (259,200 bars, validation ok=true).

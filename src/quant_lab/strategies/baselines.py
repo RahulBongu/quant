@@ -10,6 +10,9 @@ comparators, not assumed-profitable strategies.
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
+from collections.abc import Callable
+from datetime import datetime
 
 from quant_lab.data.models import Bar
 from quant_lab.strategies.spec import StrategySpec
@@ -396,6 +399,118 @@ def v3_specs() -> dict[str, StrategySpec]:
                 "vol_short": 20,
                 "vol_long": 100,
                 "vol_ratio": 0.8,
+            },
+        ),
+    }
+
+
+def mean_reversion_v4_targets(
+    bars: list[Bar],
+    funding_times: list[datetime],
+    funding_rates: list[float],
+    lookback: int = 20,
+    entry_z: float = 2.5,
+    exit_z: float = 0.5,
+    regime_lookback: int = 100,
+    trend_tolerance: float = 0.02,
+    funding_sign: float = 0.0,
+) -> list[int]:
+    """MRv3 + funding-sign entry gate (PREDECLARED hypothesis).
+
+    Hypothesis: perp funding sign measures crowding — when funding > 0
+    longs are crowded (paying shorts), so MR long entries are skipped;
+    when funding < 0 shorts are crowded, so MR short entries are skipped.
+    Funding used is the last record with funding_time <= bar.ts (known
+    before the bar). No entries before any funding record exists.
+    """
+    if lookback < 2:
+        raise ValueError("lookback must be >= 2")
+    if not (entry_z > exit_z >= 0):
+        raise ValueError("require entry_z > exit_z >= 0")
+    if regime_lookback < 2:
+        raise ValueError("regime_lookback must be >= 2")
+    if trend_tolerance < 0:
+        raise ValueError("trend_tolerance must be >= 0")
+    if len(funding_times) != len(funding_rates):
+        raise ValueError("funding_times/rates length mismatch")
+    closes = _closes(bars)
+    prefix = [0.0]
+    for c in closes:
+        prefix.append(prefix[-1] + c)
+    current = 0
+    targets: list[int] = []
+    for i, close in enumerate(closes):
+        if i >= lookback and i >= regime_lookback - 1:
+            window = closes[i - lookback : i]
+            mean = sum(window) / len(window)
+            std = math.sqrt(sum((x - mean) ** 2 for x in window) / len(window))
+            regime_mean = (prefix[i + 1] - prefix[i + 1 - regime_lookback]) / regime_lookback
+            trend_rel = close / regime_mean - 1 if regime_mean > 0 else 0.0
+            idx = bisect_right(funding_times, bars[i].ts) - 1
+            funding = funding_rates[idx] if idx >= 0 else None
+            if std > 0:
+                z = (close - mean) / std
+                if current == 0:
+                    if (
+                        z <= -entry_z
+                        and trend_rel >= -trend_tolerance
+                        and funding is not None
+                        and funding <= funding_sign
+                    ):
+                        current = 1
+                    elif (
+                        z >= entry_z
+                        and trend_rel <= trend_tolerance
+                        and funding is not None
+                        and funding >= funding_sign
+                    ):
+                        current = -1
+                elif current == 1 and z > -exit_z:
+                    current = 0
+                elif current == -1 and z < exit_z:
+                    current = 0
+        targets.append(current)
+    return targets
+
+
+def make_mean_reversion_v4(
+    funding_times: list[datetime], funding_rates: list[float], **params
+) -> Callable[[list[Bar]], list[int]]:
+    """Bind funding series into a bars->targets callable for evaluators."""
+
+    def _fn(bars: list[Bar]) -> list[int]:
+        return mean_reversion_v4_targets(bars, funding_times, funding_rates, **params)
+
+    return _fn
+
+
+def v4_specs() -> dict[str, StrategySpec]:
+    return {
+        "mean_reversion_v4": StrategySpec(
+            name="mean_reversion_v4",
+            version="0.4.0",
+            thesis="Perp funding sign proxies positioning crowding: skip MR "
+            "longs when funding>0 (longs crowded) and MR shorts when "
+            "funding<0 (shorts crowded). Params predeclared before the "
+            "180d evaluation; pass bar = pessimistic total > 0 and base "
+            "total above MRv3 on identical folds.",
+            inputs=("close", "funding_rate (last known <= bar ts)"),
+            entry_rule="MRv3 entry conditions AND funding<=0 for longs / "
+            "funding>=0 for shorts",
+            exit_rule="z-based as v2/v3 (funding gate applies to entries only)",
+            sizing_interface="target position in {-1,0,+1} units of base quantity",
+            expected_holding_period="minutes to hours (timeframe bars)",
+            failure_modes=(
+                "funding sign is weak crowding proxy at 8h cadence",
+                "gate starves entries in one-sided funding regimes",
+            ),
+            params={
+                "lookback": 20,
+                "entry_z": 2.5,
+                "exit_z": 0.5,
+                "regime_lookback": 100,
+                "trend_tolerance": 0.02,
+                "funding_sign": 0.0,
             },
         ),
     }
