@@ -27,10 +27,12 @@ from quant_lab.data.store import csv_to_bars
 from quant_lab.strategies.baselines import (
     breakout_targets,
     breakout_v2_targets,
+    breakout_v3_targets,
     ema_trend_targets,
     ema_trend_v2_targets,
     mean_reversion_targets,
     mean_reversion_v2_targets,
+    mean_reversion_v3_targets,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,6 +46,11 @@ V2 = {
     "breakout_v2": breakout_v2_targets,
     "mean_reversion_v2": mean_reversion_v2_targets,
 }
+V3 = {
+    "mean_reversion_v3": mean_reversion_v3_targets,
+    "breakout_v3": breakout_v3_targets,
+}
+VARIANT_SETS = {"v1": V1, "v2": V2, "v3": V3}
 TIMEFRAME_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "60m": 60}
 
 
@@ -52,7 +59,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--csv", type=Path, default=None)
     parser.add_argument("--instrument", default="BTCUSDT")
     parser.add_argument("--timeframes", default="1m", help="comma list: 1m,5m,15m,60m")
-    parser.add_argument("--variants", default="v1", help="v1, v2, or both")
+    parser.add_argument("--variants", default="v1", help="v1/v2/v3/both or comma list")
     parser.add_argument("--train-days", type=float, default=7.0)
     parser.add_argument("--test-days", type=float, default=1.0)
     parser.add_argument("--step-days", type=float, default=1.0)
@@ -81,13 +88,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"UNSUPPORTED_TIMEFRAME: {unknown}")
         return 2
     strategies: dict = {}
-    if args.variants in ("v1", "both"):
-        strategies.update(V1)
-    if args.variants in ("v2", "both"):
-        strategies.update(V2)
-    if not strategies:
+    tokens = {t.strip() for t in args.variants.split(",") if t.strip()}
+    if "both" in tokens:
+        tokens = {"v1", "v2", "v3"}
+    if not tokens or not tokens <= set(VARIANT_SETS):
         print(f"UNSUPPORTED_VARIANTS: {args.variants}")
         return 2
+    for token in sorted(tokens):
+        strategies.update(VARIANT_SETS[token])
 
     bars_1m = csv_to_bars(csv_path.read_bytes())
     grid: dict[str, dict] = {}

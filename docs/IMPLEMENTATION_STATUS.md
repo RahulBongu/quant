@@ -55,11 +55,16 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   Bounded poll retries added (logged; exhaustion still stops everything).
 - 60m paper session #2 (2026-12-07): clean completion after the retry fix
   — 120/120 polls, exit 0, 0 incidents, 2 live hourly buckets (flat, 0 fills).
+- 180d + regime-filtered v3 (2026-12-07): 259,200 bars; trend-gated MRv3
+  and vol-gated breakout_v3 (params predeclared in specs before the run).
+  165 folds: filters cut costs ~25% and pessimistic losses, but no edge —
+  best cells (MRv2/MRv3@60m) base-positive ~+80/fold noise-level,
+  pessimistic-negative. Baselines remain comparators; holdout UNSPENT.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **78 passed**, Ruff clean. Windows Python: 75 passed, 3 skipped.
+WSL: **85 passed**, Ruff clean. Windows Python: 82 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -87,9 +92,11 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Research options (owner decision): new-hypothesis work (regime/volatility
-filters, richer features) — 90d evidence shows baselines' gross ≈ costs.
-Extended paper sessions can accompany any future candidate as operational
-evidence. Holdout (from 2026-11-30) remains UNSPENT until a candidate
-passes predeclared gates. No Phase 7 without independent review; no live
-work without explicit authorisation.
+Owner decision. Evidence so far: baseline families (trend/breakout/MR,
+turnover- and regime-filtered) all sit at gross ≈ costs on 180d; the
+near-breakeven MR@60m family is the only base-cost-positive area and is
+pessimistic-negative. Remaining levers: richer features/signals (true
+research), different instruments, or accept research-only posture and
+accumulate operational paper evidence. Holdout (final 7d in 180d set)
+remains UNSPENT until a candidate passes predeclared gates. No Phase 7
+without independent review; no live work without explicit authorisation.

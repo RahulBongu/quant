@@ -36,10 +36,10 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Extended paper sessions as operational evidence (MRv2@60m next);
-   research options: regime/volatility filters or richer features — 90d
-   grid shows gross signal ≈ costs for all baselines (best cells
-   ≈breakeven base, negative pessimistic). Holdout UNSPENT.
+1. Research direction (owner decision): richer features/signals or new
+   instruments — 180d evidence: filtered baselines still gross ≈ costs
+   (MR@60m family nearest breakeven, pessimistic-negative). Extended
+   paper sessions as operational evidence meanwhile. Holdout UNSPENT.
 2. Accumulate longer (multi-hour/overnight) paper sessions as operational
    evidence; keep rules frozen per session.
 3. Decide MLflow vs JSON tracker based on experiment volume (D-006).

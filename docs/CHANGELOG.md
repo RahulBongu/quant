@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — 2026-12-07 (180d dataset + regime-filtered v3)
+
+- 180-day paginated history (259,200 bars, validation ok=true).
+- v3 variants with predeclared params: trend-gated mean reversion
+  (blocks entries >2% against the 100-bar SMA side), vol-gated breakout
+  (short/long vol ratio gate). Causality + gate tests.
+- 165-fold grid @15m/60m: filters cut costs ~25% and pessimistic losses
+  but no edge emerges (best MR@60m cells base ≈ +80/fold, pessimistic
+  negative). No promotion; holdout unspent. 85 tests pass.
+
 ## 0.5.0 — 2026-12-07 (90d replication + aggregated-timeframe paper machinery)
 
 - 90-day dataset (129,600 bars, ok=true) + 75-fold grid at 15m/60m:

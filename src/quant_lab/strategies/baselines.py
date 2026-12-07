@@ -247,6 +247,160 @@ def v2_specs() -> dict[str, StrategySpec]:
     }
 
 
+def _pstdev(values: list[float]) -> float:
+    mean = sum(values) / len(values)
+    return math.sqrt(sum((x - mean) ** 2 for x in values) / len(values))
+
+
+def mean_reversion_v3_targets(
+    bars: list[Bar],
+    lookback: int = 20,
+    entry_z: float = 2.5,
+    exit_z: float = 0.5,
+    regime_lookback: int = 100,
+    trend_tolerance: float = 0.02,
+) -> list[int]:
+    """MRv2 + regime trend gate on entries (predeclared params).
+
+    Long entries are blocked when price is more than trend_tolerance
+    below its regime_lookback SMA (falling-knife protection); short
+    entries symmetric. Exits remain z-based as in v2. No entries until
+    the regime window is warm.
+    """
+    if lookback < 2:
+        raise ValueError("lookback must be >= 2")
+    if not (entry_z > exit_z >= 0):
+        raise ValueError("require entry_z > exit_z >= 0")
+    if regime_lookback < 2:
+        raise ValueError("regime_lookback must be >= 2")
+    if trend_tolerance < 0:
+        raise ValueError("trend_tolerance must be >= 0")
+    closes = _closes(bars)
+    prefix = [0.0]
+    for c in closes:
+        prefix.append(prefix[-1] + c)
+    current = 0
+    targets: list[int] = []
+    for i, close in enumerate(closes):
+        if i >= lookback and i >= regime_lookback - 1:
+            window = closes[i - lookback : i]
+            mean = sum(window) / len(window)
+            std = math.sqrt(sum((x - mean) ** 2 for x in window) / len(window))
+            regime_mean = (prefix[i + 1] - prefix[i + 1 - regime_lookback]) / regime_lookback
+            trend_rel = close / regime_mean - 1 if regime_mean > 0 else 0.0
+            if std > 0:
+                z = (close - mean) / std
+                if current == 0:
+                    if z <= -entry_z and trend_rel >= -trend_tolerance:
+                        current = 1
+                    elif z >= entry_z and trend_rel <= trend_tolerance:
+                        current = -1
+                elif current == 1 and z > -exit_z:
+                    current = 0
+                elif current == -1 and z < exit_z:
+                    current = 0
+        targets.append(current)
+    return targets
+
+
+def breakout_v3_targets(
+    bars: list[Bar],
+    lookback: int = 20,
+    margin_bps: float = 10.0,
+    vol_short: int = 20,
+    vol_long: int = 100,
+    vol_ratio: float = 0.8,
+) -> list[int]:
+    """Breakoutv2 + volatility-regime entry gate (predeclared params).
+
+    From flat, entries additionally require short-window return vol to be
+    at least vol_ratio x long-window vol (skip dead-calm breakouts).
+    Exits (flat-through) are unaffected by the gate.
+    """
+    if lookback < 1:
+        raise ValueError("lookback must be >= 1")
+    if margin_bps < 0:
+        raise ValueError("margin_bps must be >= 0")
+    if vol_short < 2 or vol_long <= vol_short:
+        raise ValueError("require 2 <= vol_short < vol_long")
+    if vol_ratio <= 0:
+        raise ValueError("vol_ratio must be > 0")
+    margin = margin_bps / 10_000
+    closes = _closes(bars)
+    rets = [0.0] + [
+        closes[i] / closes[i - 1] - 1 if closes[i - 1] > 0 else 0.0
+        for i in range(1, len(closes))
+    ]
+    current = 0
+    targets: list[int] = []
+    for i, close in enumerate(closes):
+        if i >= lookback:
+            window = closes[i - lookback : i]
+            up = close > max(window) * (1 + margin)
+            down = close < min(window) * (1 - margin)
+            vol_ok = True
+            if i >= vol_long:
+                v_short = _pstdev(rets[i - vol_short + 1 : i + 1])
+                v_long = _pstdev(rets[i - vol_long + 1 : i + 1])
+                vol_ok = v_short >= vol_ratio * v_long
+            if current == 0:
+                if vol_ok and up:
+                    current = 1
+                elif vol_ok and down:
+                    current = -1
+            elif current == 1 and down:
+                current = 0
+            elif current == -1 and up:
+                current = 0
+        targets.append(current)
+    return targets
+
+
+def v3_specs() -> dict[str, StrategySpec]:
+    sizing = "target position in {-1,0,+1} units of base quantity"
+    return {
+        "mean_reversion_v3": StrategySpec(
+            name="mean_reversion_v3",
+            version="0.3.0",
+            thesis="MR entries lose most in strong trends (knife-catching); "
+            "a predeclared trend gate blocks entries against the regime.",
+            inputs=("close",),
+            entry_rule="|z|>=2.5 vs prior window AND close within 2% of "
+            "100-bar SMA on the entry side",
+            exit_rule="z-based as v2 (long exits z>-0.5; short z<+0.5)",
+            sizing_interface=sizing,
+            expected_holding_period="minutes to hours (timeframe bars)",
+            failure_modes=("gate blocks valid reversions in trending regimes", "trend days"),
+            params={
+                "lookback": 20,
+                "entry_z": 2.5,
+                "exit_z": 0.5,
+                "regime_lookback": 100,
+                "trend_tolerance": 0.02,
+            },
+        ),
+        "breakout_v3": StrategySpec(
+            name="breakout_v3",
+            version="0.3.0",
+            thesis="Breakouts in collapsing volatility are usually noise; "
+            "gate entries on short-vs-long realized vol.",
+            inputs=("close",),
+            entry_rule="v2 margin breakout AND vol20 >= 0.8 * vol100",
+            exit_rule="opposite breakout -> flat (no direct flip)",
+            sizing_interface=sizing,
+            expected_holding_period="intraday to swing (timeframe bars)",
+            failure_modes=("vol gate delays genuine breakouts", "false breakouts in vol expansion"),
+            params={
+                "lookback": 20,
+                "margin_bps": 10.0,
+                "vol_short": 20,
+                "vol_long": 100,
+                "vol_ratio": 0.8,
+            },
+        ),
+    }
+
+
 def baseline_specs() -> dict[str, StrategySpec]:
     return {
         "ema_trend": StrategySpec(
