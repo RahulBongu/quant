@@ -36,9 +36,11 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Longer dataset (paginated months of BTCUSDT 1m) + walk-forward evaluation
-   before any Phase 7 discussion; keep holdout discipline.
+1. Research direction (owner decision): lower-frequency bars and/or
+   turnover-reduced rules — 30d walk-forward shows 1m baselines lose in
+   ~every fold under base costs (win_rate 0.00–0.06). Holdout UNSPENT.
 2. Accumulate longer (multi-hour/overnight) paper sessions as operational
    evidence; keep rules frozen per session.
 3. Decide MLflow vs JSON tracker based on experiment volume (D-006).
-   (Done 2026-12-07: pip-audit clean; pattern secret scan clean.)
+   (Done 2026-12-07: pip-audit clean; pattern secret scan clean;
+   30d paginated dataset + walk-forward completed.)

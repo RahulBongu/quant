@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-07 (30d dataset + walk-forward)
+
+- Paginated history fetch (`fetch_bars_range`, per-page immutable raw
+  archive): 43,200 BTCUSDT 1m bars, validation ok=true.
+- Rolling-origin walk-forward (`backtest/walkforward.py`): 16 folds,
+  7d holdout reserved unspent. All baselines lose in ~every fold under
+  base costs (win_rate 0.00–0.06); pessimistic ≈2.9× worse. Costs and
+  1m churn dominate — recorded as evidence, no promotion (D-009 stands).
+- 60 tests pass (WSL), Ruff clean; 57 passed / 3 skipped (Windows).
+
 ## 0.2.0 — 2026-12-07 (Phase 6 live paper session)
 
 - Bounded public-feed polling source (`data/live_feed.py`): closed bars

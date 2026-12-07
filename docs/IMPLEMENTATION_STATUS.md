@@ -32,11 +32,16 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   45-minute BTCUSDT session, 45 polls, 346 bars, 3 simulated fills,
   0 incidents, 0 rejections, exit 0; artifacts in
   `reports/generated/paper-session-20261207T124104Z/` (local-only).
+- Dataset + walk-forward (2026-12-07): paginated 30-day BTCUSDT 1m history
+  (43,200 bars, validation ok=true, per-page immutable raw archive) and
+  rolling-origin evaluation (`backtest/walkforward.py`, 16 folds, 7d holdout
+  reserved untouched). Result: all baselines lose in ~every fold under base
+  costs (win_rate 0.00–0.06); costs + 1m churn dominate. No promotion.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **52 passed**, Ruff clean. Windows Python: 49 passed, 3 skipped.
+WSL: **60 passed**, Ruff clean. Windows Python: 57 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -64,7 +69,10 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Longer paginated dataset (months of BTCUSDT 1m) + walk-forward evaluation
-with holdout discipline, before any Phase 7 discussion. In parallel,
-accumulate longer (multi-hour/overnight) paper sessions as operational
-evidence. No live-trading work without explicit owner authorisation.
+Research direction decision (owner): the 1m baselines churn too much for
+base costs (760–2,111 fills / 16 days). Options: (a) lower-frequency bars
+(5m/15m/1h aggregation) with the same baselines, (b) turnover-reducing
+signal rules, (c) accept baselines as comparators only and accumulate
+longer paper sessions. Holdout (from 2026-11-30, 10,080 bars) remains
+UNSPENT until a candidate exists. No Phase 7 without a gate-passing
+candidate + independent review; no live work without explicit authorisation.

@@ -29,6 +29,9 @@ nautilus_trader 2.0.0rc10 (`requirements.lock.txt`).
 | 20 | `scripts/paper_session.py --minutes 45 --poll-seconds 60` (live evidence run) | **OK, exit 0**: 45 polls, 346 bars (300 warmup + 46 live), 3 simulated fills, 0 rejected, 0 incidents, stopped_on_fault=false; realized −15.12, fees 5.86, final equity 99997.96, max DD 19.11; events=346 lines = bars = equity points. Local dir `reports/generated/paper-session-20261207T124104Z/` |
 | 21 | `uvx pip-audit -r requirements.lock.txt` | **No known vulnerabilities found** |
 | 22 | `bash scripts/secret_scan.sh` | No credential-shaped assignments in worktree or any git revision; `.env.example` names-only |
+| 23 | `bash scripts/run_checks.sh` (pagination/WF work) | 1st run: 59 passed, 1 failed (own fixture bug: stuck-endpoint page filtered empty before progress guard; fixed fixture). Final: **60 passed, Ruff clean** |
+| 24 | `scripts/fetch_binance_history.py --days 30` | **OK**: 43,200 BTCUSDT 1m bars (2026-11-07T13:31Z → 2026-12-07T13:30Z), validation ok=true (0 dup/gap/non-monotonic/invalid/outlier); CSV sha256 `42f9e0f9…`, Parquet sha256 `268130ec…`; 44 raw pages archived write-once |
+| 25 | `scripts/walk_forward.py` (7d buffer / 1d test / 1d step, 7d holdout reserved) | Completed: 16 folds × 3 strategies × {base, pessimistic}. **All lose in essentially every fold**: win_rate 0.00–0.06. Base-cost totals (placeholder equity resets per fold): ema_trend realized −183,464 (fees 95,478, 1,557 fills), breakout −87,437 (46,342, 760), mean_reversion −128,313 (66,245, 2,111); pessimistic ≈ 2.9× worse. Sanity-checked vs prices (75,914→46,720 over month) and per-fill turnover — no simulator/target misalignment found. Holdout (from 2026-11-30) NOT evaluated |
 
 ## Coverage map (MI §7)
 
