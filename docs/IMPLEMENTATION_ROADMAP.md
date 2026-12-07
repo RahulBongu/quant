@@ -36,10 +36,11 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Research direction (owner decision): maker/limit execution modelling
-   (the cost-model lever) or accept research-only posture. MR@60m: tiny
-   gross>base-costs edge replicates BTC/ETH/SOL (36/36 cells); pessimistic
-   ≈≤0 everywhere. Holdouts UNSPENT.
+1. Research direction (owner decision): maker paper session to validate
+   fill assumptions live (queue/touch/limit-at-close), then holdout +
+   independent review only if fills match simulator. MR@60m maker:
+   pass bar met all scenarios/instruments in-sim; taker failed pessimistic.
+   Holdouts UNSPENT.
 2. Accumulate longer (multi-hour/overnight) paper sessions as operational
    evidence; keep rules frozen per session.
 3. Decide MLflow vs JSON tracker based on experiment volume (D-006).

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0 — 2026-12-07 (maker execution flips the sign — paper validation next)
+
+- Limit-order maker simulator on 1m bars (trades-through/touch fills,
+  expiry, adverse-selection haircut, rebate scenarios) + forward-fill
+  alignment of hourly decisions.
+- MRv3@60m under maker fills: pass bar (base>0 AND pessimistic>0) met on
+  BTC/ETH/SOL all scenarios (BTC +25,774/+20,629 vs taker +13,247/−14,703).
+- Caveats recorded: queue/latency unmodelled; fill assumptions need live
+  paper validation. No promotion; holdouts unspent. 98 tests pass.
+
 ## 0.9.0 — 2026-12-07 (cross-instrument replication: plateau generalizes)
 
 - ETHUSDT + SOLUSDT 180d datasets (259,200 bars each, ok=true).

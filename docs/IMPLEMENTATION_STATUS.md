@@ -73,11 +73,18 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   MR@60m sensitivity 12/12 base-positive on BOTH (36/36 cells across
   BTC/ETH/SOL) — tiny gross>base-costs edge is family-real; pessimistic
   ≈0-to-negative everywhere. Still no gate-passing candidate.
+- Maker execution (2026-12-07): resting-limit simulator on 1m bars
+  (hourly MRv3 decisions forward-filled; touch/trades-through fills,
+  expiry, adverse-selection haircuts, rebate scenarios). **Pass bar met
+  on BTC/ETH/SOL under all scenarios** (BTC base +25,774 / pessimistic
+  +20,629 vs taker +13,247 / −14,703). Execution model was the binding
+  constraint. Caveat: fill assumptions unvalidated live — paper
+  validation required before any gate use. Holdouts still UNSPENT.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **91 passed**, Ruff clean. Windows Python: 88 passed, 3 skipped.
+WSL: **98 passed**, Ruff clean. Windows Python: 95 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -105,12 +112,11 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Owner decision. Established: MR@60m family has a robust tiny gross edge
-over BASE costs across BTC/ETH/SOL (36/36 sensitivity cells positive),
-uniformly ≈0-or-negative under PESSIMISTIC costs — execution economics
-decide viability. Motivated next step: maker/limit execution modelling
-(rebates, no spread-crossing; fill-uncertainty must be modelled honestly).
-Alternatives: accept research-only posture; accumulate paper evidence.
-Holdouts (final 7d per instrument) remain UNSPENT until a candidate
-passes predeclared gates. No Phase 7 without independent review; no live
-work without explicit authorisation.
+Owner decision. Maker modelling flips MR@60m positive under all scenarios
+and instruments — but fill assumptions (queue, touch fills, limit=close)
+are unvalidated against live markets. Next step if pursuing: maker paper
+session (resting limit orders vs live 1m feed) to measure realised fill
+rates/prices vs simulator assumptions, then — only with that evidence —
+consider spending the untouched holdout under predeclared gates +
+independent review (Phase 7). No live trading without explicit
+authorisation; live remains DISABLED throughout.
