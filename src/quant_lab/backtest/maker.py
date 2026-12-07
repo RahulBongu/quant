@@ -38,6 +38,7 @@ class MakerCostModel:
     adverse_bps: Decimal  # extra slippage-like haircut per fill
     price_offset_bps: Decimal = Decimal("0")  # post this far behind close
     max_rest_bars: int = 60  # expiry in execution bars
+    participation_cap: Decimal | None = None  # max fraction of bar volume fillable per bar
     funding_rate_per_interval: Decimal = Decimal("0.0001")
     funding_interval_bars: int = 480
 
@@ -46,6 +47,8 @@ class MakerCostModel:
             raise ValueError("touch_fill_fraction must be in [0, 1]")
         if self.max_rest_bars < 1:
             raise ValueError("max_rest_bars must be >= 1")
+        if self.participation_cap is not None and self.participation_cap <= 0:
+            raise ValueError("participation_cap must be > 0 when set")
 
 
 MAKER_OPTIMISTIC = MakerCostModel(
@@ -164,6 +167,10 @@ class MakerEngine:
                 fill_qty = r.quantity
             elif touch:
                 fill_qty = r.quantity * costs.touch_fill_fraction
+            if fill_qty > 0 and costs.participation_cap is not None:
+                cap = costs.participation_cap * bar.volume
+                if fill_qty > cap:
+                    fill_qty = cap
             if fill_qty > 0:
                 self._apply(r.side, fill_qty, r.limit_price, bar.ts)
                 r.quantity -= fill_qty

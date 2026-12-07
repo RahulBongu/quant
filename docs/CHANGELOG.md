@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 — 2026-12-07 (maker stress tests: survives individually, breaks stacked)
+
+- Streaming MakerEngine extracted (batch totals bit-identical); live
+  maker paper session built, smoke-tested, then aborted by owner decision
+  after ~2 min (warmup replay only) in favour of historical stress tests.
+- Volume participation caps in maker model; sweeps over offset/touch/
+  adverse/cap/fee: breakeven ≈15bps adverse; combined-worst −5,416.
+  100 tests pass.
+
 ## 0.10.0 — 2026-12-07 (maker execution flips the sign — paper validation next)
 
 - Limit-order maker simulator on 1m bars (trades-through/touch fills,

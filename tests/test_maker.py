@@ -114,7 +114,24 @@ def test_maker_cost_model_validation():
             touch_fill_fraction=Decimal("1.5"), adverse_bps=Decimal("0"),
         )
     with pytest.raises(ValueError):
+        MakerCostModel(
+            name="bad", maker_fee_rate=Decimal("0"), touch_fill_fraction=Decimal("1"),
+            adverse_bps=Decimal("0"), participation_cap=Decimal("0"),
+        )
+    with pytest.raises(ValueError):
         simulate_maker([flat(0)], [1, 2])
+
+
+def test_participation_cap_throttles_fills_per_bar():
+    # Through-fill would take qty 1.0 in one bar; cap 1% of volume (10) = 0.1/bar.
+    costs = MakerCostModel(
+        name="cap", maker_fee_rate=Decimal("0"), touch_fill_fraction=Decimal("1"),
+        adverse_bps=Decimal("0"), max_rest_bars=20, participation_cap=Decimal("0.01"),
+    )
+    bars = [flat(0)] + [bar(i, 100, 100, 99, 100) for i in range(1, 6)]
+    res = simulate_maker(bars, [1] * 6, costs=costs)
+    assert res.quantity_filled == Decimal("0.5")  # 5 bars x 0.1 cap
+    assert res.sim.ledger.position("BTCUSDT").quantity == Decimal("0.5")
 
 
 def test_engine_streaming_matches_batch():

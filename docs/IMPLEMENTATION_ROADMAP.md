@@ -36,11 +36,10 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Research direction (owner decision): maker paper session to validate
-   fill assumptions live (queue/touch/limit-at-close), then holdout +
-   independent review only if fills match simulator. MR@60m maker:
-   pass bar met all scenarios/instruments in-sim; taker failed pessimistic.
-   Holdouts UNSPENT.
+1. Research direction (owner decision): short targeted maker paper session
+   to validate live fill behaviour (queue/latency), or accept sim+stress
+   evidence. Maker MR@60m survives individual stresses (combined-worst
+   breaks it). Holdouts UNSPENT; no Phase 7 without independent review.
 2. Accumulate longer (multi-hour/overnight) paper sessions as operational
    evidence; keep rules frozen per session.
 3. Decide MLflow vs JSON tracker based on experiment volume (D-006).

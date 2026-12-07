@@ -80,11 +80,17 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   +20,629 vs taker +13,247 / −14,703). Execution model was the binding
   constraint. Caveat: fill assumptions unvalidated live — paper
   validation required before any gate use. Holdouts still UNSPENT.
+- Maker stress tests (2026-12-07; 12h live session aborted by owner
+  decision after ~2 min, warmup replay only): edge survives each
+  individual stress (offset ≤10bp, touch=0, adverse ≤10bp breakeven ≈15bp,
+  queue caps to 0.05% of volume, fee +5bp); combined-worst stacked
+  extremes break it (−5,416). Streaming MakerEngine extracted from batch
+  simulator with bit-identical totals.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **98 passed**, Ruff clean. Windows Python: 95 passed, 3 skipped.
+WSL: **100 passed**, Ruff clean. Windows Python: 97 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -112,11 +118,11 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Owner decision. Maker modelling flips MR@60m positive under all scenarios
-and instruments — but fill assumptions (queue, touch fills, limit=close)
-are unvalidated against live markets. Next step if pursuing: maker paper
-session (resting limit orders vs live 1m feed) to measure realised fill
-rates/prices vs simulator assumptions, then — only with that evidence —
-consider spending the untouched holdout under predeclared gates +
-independent review (Phase 7). No live trading without explicit
+Owner decision. Maker MR@60m survives every individual historical stress
+(breakeven ≈15bps adverse; queue caps to 0.05% volume still positive);
+stacked extremes break it. Remaining evidence gap is live fill behaviour
+(queue/latency) — a shorter targeted maker paper session (e.g. 2h, or
+triggered-only logging) can close it without a 12h wait. Only after live
+fill validation: consider spending untouched holdouts under predeclared
+gates + independent review (Phase 7). No live trading without explicit
 authorisation; live remains DISABLED throughout.
