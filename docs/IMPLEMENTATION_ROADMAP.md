@@ -36,10 +36,10 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Research direction (owner decision): cross-instrument replication
-   (ETH/SOL 180d) and/or maker-execution modelling. MR@60m sensitivity:
-   12/12 cells base-positive, 12/12 pessimistic-negative — cost model is
-   the binding constraint. Holdout UNSPENT.
+1. Research direction (owner decision): maker/limit execution modelling
+   (the cost-model lever) or accept research-only posture. MR@60m: tiny
+   gross>base-costs edge replicates BTC/ETH/SOL (36/36 cells); pessimistic
+   ≈≤0 everywhere. Holdouts UNSPENT.
 2. Accumulate longer (multi-hour/overnight) paper sessions as operational
    evidence; keep rules frozen per session.
 3. Decide MLflow vs JSON tracker based on experiment volume (D-006).

@@ -69,6 +69,10 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   tol=1.0 reproduces MRv2 exactly), 12/12 pessimistic-negative.** Robust
   but tiny gross edge (~+0.01–0.12%/fold) surviving only base costs —
   costs, not parameters, are the binding constraint. No promotion.
+- Cross-instrument replication (2026-12-07): ETHUSDT + SOLUSDT 180d.
+  MR@60m sensitivity 12/12 base-positive on BOTH (36/36 cells across
+  BTC/ETH/SOL) — tiny gross>base-costs edge is family-real; pessimistic
+  ≈0-to-negative everywhere. Still no gate-passing candidate.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
@@ -101,12 +105,12 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Owner decision. MR@60m is now characterised precisely: robust tiny gross
-edge under base costs (12/12 sensitivity cells positive), uniformly
-negative under pessimistic costs — execution cost model, not parameters,
-decides viability. Candidate next steps: (a) cross-instrument replication
-(ETH/SOL 180d) to test family-level generality; (b) maker/limit execution
-modelling (different cost structure entirely); (c) accept research-only
-posture. Holdout (final 7d of 180d set) remains UNSPENT until a candidate
+Owner decision. Established: MR@60m family has a robust tiny gross edge
+over BASE costs across BTC/ETH/SOL (36/36 sensitivity cells positive),
+uniformly ≈0-or-negative under PESSIMISTIC costs — execution economics
+decide viability. Motivated next step: maker/limit execution modelling
+(rebates, no spread-crossing; fill-uncertainty must be modelled honestly).
+Alternatives: accept research-only posture; accumulate paper evidence.
+Holdouts (final 7d per instrument) remain UNSPENT until a candidate
 passes predeclared gates. No Phase 7 without independent review; no live
 work without explicit authorisation.

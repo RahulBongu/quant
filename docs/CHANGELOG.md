@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 — 2026-12-07 (cross-instrument replication: plateau generalizes)
+
+- ETHUSDT + SOLUSDT 180d datasets (259,200 bars each, ok=true).
+- MR@60m sensitivity replicates: 12/12 base-positive cells on EACH of
+  ETH and SOL (36/36 across instruments). Tiny gross edge over base
+  costs is family-real; pessimistic ≈ 0-to-negative everywhere.
+- No promotion (pessimistic gate unmet); holdouts unspent per instrument.
+
 ## 0.8.0 — 2026-12-07 (MR sensitivity study: plateau under base, negative pessimistic)
 
 - Predeclared 3×4 sensitivity grid (entry_z × trend_tolerance) for MRv3@60m
