@@ -49,11 +49,15 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   pessimistic −12,071). Gross signal ≈ costs — no candidate promoted.
   Paper-session machinery extended for aggregated timeframes (streaming
   complete buckets, paginated warmup fetch >1000 bars).
+- 60m paper session #1 (2026-12-07): 90 clean polls, 2 live buckets, flat
+  targets, 0 fills — then a transient DNS failure stopped the run
+  fail-closed (exit 3, kill switch engaged): the safety path verified live.
+  Bounded poll retries added (logged; exhaustion still stops everything).
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **76 passed**, Ruff clean. Windows Python: 69 passed, 3 skipped (pre-session-machinery count on Windows was 69; +4 stdlib tests since).
+WSL: **78 passed**, Ruff clean. Windows Python: 75 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).

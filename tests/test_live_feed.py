@@ -1,6 +1,7 @@
 """Phase 6 live-shaped feed: polling source semantics + online targets."""
 
 import json
+import urllib.error
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
@@ -144,6 +145,40 @@ def test_large_warmup_uses_paginated_fetch():
     stamps = [b.ts for b in bars]
     assert stamps == sorted(set(stamps))
     assert stamps[-1] == now - timedelta(minutes=1)  # in-progress candle excluded
+
+
+class FlakyExchange(FakeExchange):
+    """Fails poll fetches with URLError a configured number of times."""
+
+    def __init__(self, fail_polls: int, **kw) -> None:
+        super().__init__(**kw)
+        self.fail_polls = fail_polls
+        self.poll_calls = 0
+        self.seen = 0
+
+    def fetcher(self, instrument, interval, limit, timeout=20):
+        self.seen += 1
+        if self.seen > 1 and self.poll_calls < self.fail_polls:
+            self.poll_calls += 1
+            raise urllib.error.URLError("Temporary failure in name resolution")
+        return super().fetcher(instrument, interval, limit, timeout)
+
+
+def test_transient_poll_failure_retries_and_recovers():
+    ex = FlakyExchange(fail_polls=2, now_minutes=6)
+    src = source(ex, max_polls=2, warmup_bars=2)
+    bars = list(src)  # must not raise
+    assert bars
+    assert len(src.incidents) == 2
+    assert all("poll fetch failed" in msg for msg in src.incidents)
+
+
+def test_persistent_poll_failure_raises_feed_integrity():
+    ex = FlakyExchange(fail_polls=99, now_minutes=6)
+    src = source(ex, max_polls=2, warmup_bars=2, max_fetch_retries=2)
+    with pytest.raises(FeedIntegrityError, match="unreachable"):
+        list(src)
+    assert any("unreachable" in msg for msg in src.incidents)
 
 
 def risk_config():

@@ -37,6 +37,7 @@ class PollingFeedConfig:
     max_polls: int = 60
     warmup_bars: int = 300
     max_idle_polls: int = 5
+    max_fetch_retries: int = 3
 
     def __post_init__(self) -> None:
         if self.interval not in _INTERVALS:
@@ -44,6 +45,8 @@ class PollingFeedConfig:
             raise ValueError(f"unsupported interval {self.interval!r}; supported: {supported}")
         if self.poll_seconds <= 0 or self.max_polls < 0 or self.warmup_bars < 0:
             raise ValueError("poll_seconds must be > 0 and counts >= 0")
+        if self.max_fetch_retries < 0:
+            raise ValueError("max_fetch_retries must be >= 0")
 
 
 @dataclass
@@ -96,6 +99,26 @@ class PollingBarSource:
             raise FeedIntegrityError(f"malformed feed payload: {exc}") from exc
         return self._closed(parsed)
 
+    def _fetch_poll(self, limit: int) -> list[Bar]:
+        """Poll fetch with bounded retries on transient network failures.
+
+        Each failure is logged as an incident; after max_fetch_retries the
+        feed is declared unreachable (FeedIntegrityError) so the runtime
+        stops opening risk — fail-closed, never blind.
+        """
+        attempts = 1 + self.config.max_fetch_retries
+        for attempt in range(attempts):
+            try:
+                return self._fetch(limit)
+            except OSError as exc:
+                if attempt == attempts - 1:
+                    msg = f"feed unreachable after {attempts} attempts: {exc}"
+                    self.incidents.append(msg)
+                    raise FeedIntegrityError(msg) from exc
+                self.incidents.append(f"poll fetch failed (attempt {attempt + 1}): {exc}")
+                self.sleep(min(30.0, 5.0 * (attempt + 1)))
+        raise AssertionError("unreachable")  # pragma: no cover
+
     def __iter__(self) -> Iterator[Bar]:
         cfg = self.config
         # Always anchor on at least the newest closed bar (warmup 0 is legal).
@@ -111,7 +134,7 @@ class PollingBarSource:
         idle = 0
         for _poll in range(cfg.max_polls):
             self.sleep(cfg.poll_seconds)
-            fresh = self._fetch(fresh_limit)
+            fresh = self._fetch_poll(fresh_limit)
             new = [b for b in fresh if b.ts > last_ts]
             if not new:
                 idle += 1
