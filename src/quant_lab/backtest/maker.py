@@ -105,6 +105,133 @@ def forward_fill_targets(
     return out
 
 
+class MakerEngine:
+    """Streaming maker state machine (batch simulate_maker uses this too).
+
+    Feed execution bars one at a time with the currently-active target;
+    fills/decisions happen exactly as in the batch simulator.
+    """
+
+    def __init__(
+        self,
+        costs: MakerCostModel = MAKER_BASE,
+        instrument: str = "BTCUSDT",
+        base_quantity: Decimal = Decimal("1"),
+    ) -> None:
+        self.costs = costs
+        self.instrument = instrument
+        self.base_quantity = base_quantity
+        self.ledger = Ledger()
+        self.ledger.cash = Decimal("100000")
+        self.resting: _Resting | None = None
+        self.turnover = Decimal("0")
+        self.qty_filled = Decimal("0")
+        self.orders_posted = 0
+        self.orders_fully_filled = 0
+        self.orders_expired = 0
+        self._idx = -1
+
+    def _apply(self, side: str, qty: Decimal, price: Decimal, ts) -> None:
+        fee = qty * price * self.costs.maker_fee_rate
+        fee += qty * price * self.costs.adverse_bps / Decimal("10000")
+        self.ledger.apply_fill(
+            Fill(
+                ts=ts,
+                instrument=self.instrument,
+                side=side,
+                quantity=qty,
+                price=price,
+                fee=fee,
+                client_order_id=f"maker-{len(self.ledger.fills)}-{side}",
+            )
+        )
+        self.turnover += qty * price
+        self.qty_filled += qty
+
+    def on_bar(self, bar: Bar, target_units: int) -> None:
+        self._idx += 1
+        i = self._idx
+        costs = self.costs
+        # 1) Resting order vs this bar (never on its posting bar).
+        if self.resting is not None and i > self.resting.posted_at:
+            r = self.resting
+            if r.side == BUY:
+                through, touch = bar.low < r.limit_price, bar.low == r.limit_price
+            else:
+                through, touch = bar.high > r.limit_price, bar.high == r.limit_price
+            fill_qty = Decimal("0")
+            if through:
+                fill_qty = r.quantity
+            elif touch:
+                fill_qty = r.quantity * costs.touch_fill_fraction
+            if fill_qty > 0:
+                self._apply(r.side, fill_qty, r.limit_price, bar.ts)
+                r.quantity -= fill_qty
+                if r.quantity == 0:
+                    self.orders_fully_filled += 1
+                    self.resting = None
+        # 2) Funding on open position.
+        if costs.funding_interval_bars > 0 and (i + 1) % costs.funding_interval_bars == 0:
+            pos = self.ledger.position(self.instrument)
+            if not pos.is_flat:
+                notional = abs(pos.quantity) * bar.close
+                amount = (
+                    -notional
+                    * costs.funding_rate_per_interval
+                    * (Decimal("1") if pos.quantity > 0 else Decimal("-1"))
+                )
+                self.ledger.apply_funding(FundingPayment(bar.ts, self.instrument, amount))
+        self.ledger.record_equity(bar.ts, {self.instrument: bar.close})
+        # 3) Expiry, then decision at this bar's close.
+        if self.resting is not None and i >= self.resting.expiry:
+            self.orders_expired += 1
+            self.resting = None
+        desired = Decimal(target_units)
+        pos = self.ledger.position(self.instrument)
+        pos_units = pos.quantity / self.base_quantity if self.base_quantity else Decimal("0")
+        resting_units = Decimal("0")
+        if self.resting is not None:
+            resting_units = (self.resting.quantity / self.base_quantity) * (
+                Decimal("1") if self.resting.side == BUY else Decimal("-1")
+            )
+        gap = desired - (pos_units + resting_units)
+        if self.resting is not None and gap == 0:
+            pass  # resting order exactly satisfies the target
+        elif self.resting is not None and (resting_units > 0) != (gap > 0) and gap != 0:
+            self.resting = None  # target moved against resting side: cancel
+            gap = desired - pos_units
+            if gap != 0:
+                self.resting = _post(costs, gap, self.base_quantity, bar, i)
+                self.orders_posted += 1
+        elif self.resting is None and gap != 0:
+            self.resting = _post(costs, gap, self.base_quantity, bar, i)
+            self.orders_posted += 1
+        # else: resting exists and still points the right way; let it work.
+
+    def result(self) -> MakerResult:
+        final = (
+            self.ledger.equity_curve[-1][1] if self.ledger.equity_curve else self.ledger.cash
+        )
+        dd = max_drawdown([v for _, v in self.ledger.equity_curve])
+        return MakerResult(
+            sim=SimResult(
+                cost_model=self.costs.name,
+                ledger=self.ledger,
+                num_fills=len(self.ledger.fills),
+                total_fees=self.ledger.total_fees,
+                total_funding=self.ledger.total_funding,
+                realized_pnl=self.ledger.realized_pnl,
+                final_equity=final,
+                max_drawdown_amount=dd,
+                turnover_notional=self.turnover,
+            ),
+            orders_posted=self.orders_posted,
+            orders_fully_filled=self.orders_fully_filled,
+            orders_expired=self.orders_expired,
+            quantity_filled=self.qty_filled,
+        )
+
+
 def simulate_maker(
     bars: list[Bar],
     targets: list[int],
@@ -117,106 +244,10 @@ def simulate_maker(
     if len(bars) != len(targets):
         raise ValueError("targets must align 1:1 with bars")
     inst = instrument or (bars[0].instrument if bars else "BTCUSDT")
-    ledger = Ledger()
-    ledger.cash = Decimal("100000")
-    turnover = Decimal("0")
-    resting: _Resting | None = None
-    posted = filled_full = expired = 0
-    qty_filled = Decimal("0")
-
-    def _apply(side: str, qty: Decimal, price: Decimal, ts) -> None:
-        nonlocal turnover, qty_filled
-        fee = qty * price * costs.maker_fee_rate
-        fee += qty * price * costs.adverse_bps / Decimal("10000")
-        ledger.apply_fill(
-            Fill(
-                ts=ts,
-                instrument=inst,
-                side=side,
-                quantity=qty,
-                price=price,
-                fee=fee,
-                client_order_id=f"maker-{len(ledger.fills)}-{side}",
-            )
-        )
-        turnover += qty * price
-        qty_filled += qty
-
-    for i, bar in enumerate(bars):
-        # 1) Resting order vs this bar (never on its posting bar).
-        if resting is not None and i > resting.posted_at:
-            if resting.side == BUY:
-                through, touch = bar.low < resting.limit_price, bar.low == resting.limit_price
-            else:
-                through, touch = bar.high > resting.limit_price, bar.high == resting.limit_price
-            fill_qty = Decimal("0")
-            if through:
-                fill_qty = resting.quantity
-            elif touch:
-                fill_qty = resting.quantity * costs.touch_fill_fraction
-            if fill_qty > 0:
-                _apply(resting.side, fill_qty, resting.limit_price, bar.ts)
-                resting.quantity -= fill_qty
-                if resting.quantity == 0:
-                    filled_full += 1
-                    resting = None
-        # 2) Funding on open position (480 exec bars = 8h at 1m).
-        if costs.funding_interval_bars > 0 and (i + 1) % costs.funding_interval_bars == 0:
-            pos = ledger.position(inst)
-            if not pos.is_flat:
-                notional = abs(pos.quantity) * bar.close
-                amount = (
-                    -notional
-                    * costs.funding_rate_per_interval
-                    * (Decimal("1") if pos.quantity > 0 else Decimal("-1"))
-                )
-                ledger.apply_funding(FundingPayment(bar.ts, inst, amount))
-        ledger.record_equity(bar.ts, {inst: bar.close})
-        # 3) Expiry, then decision at this bar's close.
-        if resting is not None and i >= resting.expiry:
-            expired += 1
-            resting = None
-        desired = Decimal(targets[i])
-        pos = ledger.position(inst)
-        pos_units = pos.quantity / base_quantity if base_quantity else Decimal("0")
-        resting_units = Decimal("0")
-        if resting is not None:
-            resting_units = (resting.quantity / base_quantity) * (
-                Decimal("1") if resting.side == BUY else Decimal("-1")
-            )
-        gap = desired - (pos_units + resting_units)
-        if resting is not None and gap == 0:
-            pass  # resting order exactly satisfies the target
-        elif resting is not None and (resting_units > 0) != (gap > 0) and gap != 0:
-            # Target moved against the resting side: cancel, may repost.
-            resting = None
-            gap = desired - pos_units
-            if gap != 0:
-                resting, posted = _post(
-                    costs, gap, base_quantity, bar, i
-                ), posted + 1
-        elif resting is None and gap != 0:
-            resting, posted = _post(costs, gap, base_quantity, bar, i), posted + 1
-        # else: resting exists and still points the right way; let it work.
-    final = ledger.equity_curve[-1][1] if ledger.equity_curve else ledger.cash
-    dd = max_drawdown([v for _, v in ledger.equity_curve])
-    return MakerResult(
-        sim=SimResult(
-            cost_model=costs.name,
-            ledger=ledger,
-            num_fills=len(ledger.fills),
-            total_fees=ledger.total_fees,
-            total_funding=ledger.total_funding,
-            realized_pnl=ledger.realized_pnl,
-            final_equity=final,
-            max_drawdown_amount=dd,
-            turnover_notional=turnover,
-        ),
-        orders_posted=posted,
-        orders_fully_filled=filled_full,
-        orders_expired=expired,
-        quantity_filled=qty_filled,
-    )
+    engine = MakerEngine(costs=costs, instrument=inst, base_quantity=base_quantity)
+    for bar, target in zip(bars, targets, strict=True):
+        engine.on_bar(bar, target)
+    return engine.result()
 
 
 def _post(

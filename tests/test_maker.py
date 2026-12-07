@@ -115,3 +115,21 @@ def test_maker_cost_model_validation():
         )
     with pytest.raises(ValueError):
         simulate_maker([flat(0)], [1, 2])
+
+
+def test_engine_streaming_matches_batch():
+    from quant_lab.backtest.maker import MakerEngine
+    from quant_lab.data.synthetic import synthetic_bars
+
+    bars = synthetic_bars(300, seed=21)
+    targets = [1 if i > 50 else 0 for i in range(300)]
+    targets = [(-1 if i > 200 else t) for i, t in enumerate(targets)]
+    batch = simulate_maker(bars, targets, costs=MAKER_BASE)
+    engine = MakerEngine(costs=MAKER_BASE, instrument="BTCUSDT")
+    for b, t in zip(bars, targets, strict=True):
+        engine.on_bar(b, t)
+    streamed = engine.result()
+    assert streamed.sim.total_fees == batch.sim.total_fees
+    assert streamed.sim.realized_pnl == batch.sim.realized_pnl
+    assert streamed.orders_posted == batch.orders_posted
+    assert streamed.quantity_filled == batch.quantity_filled
