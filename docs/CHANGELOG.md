@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — 2026-12-07 (90d replication + aggregated-timeframe paper machinery)
+
+- 90-day dataset (129,600 bars, ok=true) + 75-fold grid at 15m/60m:
+  30d-positive cells do not replicate (MRv2@60m base +1,213 win 0.35,
+  pessimistic −12,071). No gate-passing candidate; holdout unspent.
+- Paper sessions now support aggregated timeframes: streaming complete
+  buckets (`iter_completed_buckets`), paginated warmup fetch for
+  >1000 source bars, v2 strategies selectable. Funding is not applied
+  inside the paper runtime (recorded in session config).
+
 ## 0.4.0 — 2026-12-07 (timeframe × turnover grid)
 
 - Complete-bucket bar aggregation 1m→5m/15m/60m (`data/aggregation.py`),

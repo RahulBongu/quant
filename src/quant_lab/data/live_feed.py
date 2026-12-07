@@ -14,7 +14,12 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from quant_lab.data.binance_public import fetch_klines, parse_klines
+from quant_lab.data.binance_public import (
+    fetch_bars_range,
+    fetch_klines,
+    fetch_klines_page,
+    parse_klines,
+)
 from quant_lab.data.models import Bar
 
 _INTERVALS = {"1m": timedelta(minutes=1)}
@@ -51,6 +56,7 @@ class PollingBarSource:
 
     config: PollingFeedConfig = field(default_factory=PollingFeedConfig)
     fetcher: Callable[..., bytes] = fetch_klines
+    page_fetcher: Callable[..., bytes] = fetch_klines_page
     sleep: Callable[[float], None] = time.sleep
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     poll_latencies: list[float] = field(default_factory=list)
@@ -66,6 +72,20 @@ class PollingBarSource:
 
     def _fetch(self, limit: int) -> list[Bar]:
         started = time.perf_counter()
+        if limit > 1000:
+            # Single klines calls cap at 1000 rows; paginate the warmup.
+            end = self.now()
+            start = end - self.interval * (limit + 2)
+            bars = fetch_bars_range(
+                self.config.instrument,
+                self.config.interval,
+                start,
+                end,
+                page_limit=1000,
+                page_fetcher=self.page_fetcher,
+            )
+            self.poll_latencies.append(time.perf_counter() - started)
+            return self._closed(bars)
         payload = self.fetcher(
             instrument=self.config.instrument, interval=self.config.interval, limit=limit
         )

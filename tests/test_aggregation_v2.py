@@ -9,6 +9,7 @@ from quant_lab.data.aggregation import (
     aggregate_bars,
     bars_per_day,
     funding_interval_bars,
+    iter_completed_buckets,
 )
 from quant_lab.data.models import Bar
 from quant_lab.data.synthetic import synthetic_bars
@@ -136,3 +137,23 @@ def test_v2_specs_complete_and_distinct():
     for spec in specs.values():
         assert spec.thesis and spec.entry_rule and spec.exit_rule
         assert len(spec.spec_hash) == 16
+
+
+def test_iter_completed_buckets_emits_only_complete():
+    bars = [bar(i, 100 + i) for i in range(12)]
+    out = list(iter_completed_buckets(iter(bars), 1, 5))
+    assert [b.ts for b in out] == [START, START + timedelta(minutes=5)]  # tail partial dropped
+    assert out[0].close == Decimal("104") and out[1].close == Decimal("109")
+
+
+def test_iter_completed_buckets_drops_gapped_and_partial_first():
+    # stream starts mid-bucket (minute 2) because warmup fetch is unaligned
+    bars = [bar(i, 100 + i) for i in range(2, 11) if i != 7]  # gap in bucket 1
+    out = list(iter_completed_buckets(iter(bars), 1, 5))
+    assert out == []  # bucket0 partial (2..4), bucket1 gapped (missing 7), bucket2 partial
+
+
+def test_iter_completed_buckets_matches_aggregate_bars():
+    bars = synthetic_bars(500, seed=5)
+    streamed = list(iter_completed_buckets(iter(bars), 1, 15))
+    assert streamed == aggregate_bars(bars, 1, 15)

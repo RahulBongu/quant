@@ -122,6 +122,30 @@ def test_malformed_payload_raises_feed_integrity_error():
         list(src)
 
 
+def test_large_warmup_uses_paginated_fetch():
+    total = 2000
+    rows_all = make_rows(START, total + 1)  # newest row = in-progress candle
+
+    def page_fetcher(instrument, interval, limit, start_time_ms, end_time_ms):
+        rows = [r for r in rows_all if start_time_ms <= int(r[0]) < end_time_ms]
+        return json.dumps(rows[:limit])
+
+    now = START + timedelta(minutes=total)
+    src = PollingBarSource(
+        config=PollingFeedConfig(
+            instrument="BTCUSDT", poll_seconds=60, max_polls=0, warmup_bars=1200
+        ),
+        page_fetcher=page_fetcher,
+        sleep=lambda s: None,
+        now=lambda: now,
+    )
+    bars = list(src)
+    assert len(bars) == 1200
+    stamps = [b.ts for b in bars]
+    assert stamps == sorted(set(stamps))
+    assert stamps[-1] == now - timedelta(minutes=1)  # in-progress candle excluded
+
+
 def risk_config():
     return RiskConfig(
         max_order_notional=Decimal("10000"),

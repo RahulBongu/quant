@@ -23,6 +23,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from quant_lab.backtest.simulator import BASE
+from quant_lab.data.aggregation import iter_completed_buckets
 from quant_lab.data.live_feed import PollingBarSource, PollingFeedConfig
 from quant_lab.monitoring.metrics import daily_report_text, percentiles
 from quant_lab.monitoring.paper import OnlineTargetFeed, PaperRuntime, tee_into
@@ -31,8 +32,12 @@ from quant_lab.risk.gateway import RiskConfig
 from quant_lab.strategies.baselines import (
     baseline_specs,
     breakout_targets,
+    breakout_v2_targets,
     ema_trend_targets,
+    ema_trend_v2_targets,
     mean_reversion_targets,
+    mean_reversion_v2_targets,
+    v2_specs,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,7 +45,12 @@ STRATEGIES = {
     "ema_trend": ema_trend_targets,
     "breakout": breakout_targets,
     "mean_reversion": mean_reversion_targets,
+    "ema_trend_v2": ema_trend_v2_targets,
+    "breakout_v2": breakout_v2_targets,
+    "mean_reversion_v2": mean_reversion_v2_targets,
 }
+SPECS = {**baseline_specs(), **v2_specs()}
+TIMEFRAME_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "60m": 60}
 
 
 def risk_config(instrument: str) -> RiskConfig:
@@ -62,7 +72,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--minutes", type=float, default=30.0)
     parser.add_argument("--poll-seconds", type=float, default=60.0)
     parser.add_argument("--instrument", default="BTCUSDT")
-    parser.add_argument("--warmup-bars", type=int, default=300)
+    parser.add_argument("--timeframe", choices=sorted(TIMEFRAME_MINUTES), default="1m")
+    parser.add_argument("--warmup-bars", type=int, default=300, help="warmup TARGET bars")
     parser.add_argument("--max-idle-polls", type=int, default=5)
     parser.add_argument("--strategy", choices=sorted(STRATEGIES), default="ema_trend")
     parser.add_argument("--out-dir", type=Path, default=None)
@@ -79,15 +90,16 @@ def main(argv: list[str] | None = None) -> int:
     out_dir.mkdir(parents=True)
 
     max_polls = max(0, int(args.minutes * 60 / args.poll_seconds))
+    tf_minutes = TIMEFRAME_MINUTES[args.timeframe]
     feed_config = PollingFeedConfig(
         instrument=args.instrument,
         poll_seconds=args.poll_seconds,
         max_polls=max_polls,
-        warmup_bars=args.warmup_bars,
+        warmup_bars=args.warmup_bars * tf_minutes,  # source (1m) bars for target warmup count
         max_idle_polls=args.max_idle_polls,
     )
     source = PollingBarSource(config=feed_config)
-    spec = baseline_specs()[args.strategy]
+    spec = SPECS[args.strategy]
     rc = risk_config(args.instrument)
     config = {
         "mode": "PAPER (simulated fills; public market data; no live orders)",
@@ -95,6 +107,9 @@ def main(argv: list[str] | None = None) -> int:
         "rules_frozen": True,
         "instrument": args.instrument,
         "interval": feed_config.interval,
+        "timeframe": args.timeframe,
+        "source_interval": "1m (aggregated online to timeframe; complete buckets only)",
+        "funding_applied_in_paper": False,
         "evaluation_window_minutes": args.minutes,
         "poll_seconds": args.poll_seconds,
         "max_polls": max_polls,
@@ -146,8 +161,13 @@ def main(argv: list[str] | None = None) -> int:
             yield bar
 
     try:
+        stream = (
+            source
+            if tf_minutes == 1
+            else iter_completed_buckets(source, source_minutes=1, target_minutes=tf_minutes)
+        )
         report = runtime.run(
-            logged(tee_into(source, target_feed)), target_feed, instrument=args.instrument
+            logged(tee_into(stream, target_feed)), target_feed, instrument=args.instrument
         )
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         print(f"FETCH_FAIL: {exc}")

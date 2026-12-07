@@ -44,11 +44,16 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   mean_reversion_v2@60m: base +2,327 / pessimistic −208 over 15 folds —
   noise-level, single falling-market regime. Still no gate-passing
   candidate; holdout UNSPENT.
+- 90-day replication (2026-12-07): 129,600 bars; 75 folds at 15m/60m.
+  The 30d-positive cells do not replicate (MRv2@60m base +1,213 win 0.35,
+  pessimistic −12,071). Gross signal ≈ costs — no candidate promoted.
+  Paper-session machinery extended for aggregated timeframes (streaming
+  complete buckets, paginated warmup fetch >1000 bars).
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **72 passed**, Ruff clean. Windows Python: 69 passed, 3 skipped.
+WSL: **76 passed**, Ruff clean. Windows Python: 69 passed, 3 skipped (pre-session-machinery count on Windows was 69; +4 stdlib tests since).
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -76,10 +81,10 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Owner decision among evidence-backed options: (1) extend history to ~90d
-for tighter 60m estimates (more folds, multiple regimes); (2) run the
-least-bad config (mean_reversion_v2@60m) in an extended paper session as
-operational evidence only — not promotion; (3) new-hypothesis research
-(regime/volatility filters). Holdout (from 2026-11-30, 10,080 1m bars)
-remains UNSPENT until a candidate passes predeclared gates. No Phase 7
-without independent review; no live work without explicit authorisation.
+Extended paper session (mean_reversion_v2@60m, operational evidence only)
+running/next; research remains: no candidate passes gates on 90d evidence
+(gross ≈ costs). Options: new-hypothesis research (regime/volatility
+filters), richer features, or accept baselines as comparators and focus on
+operational maturity. Holdout (from 2026-11-30) remains UNSPENT until a
+candidate passes predeclared gates. No Phase 7 without independent
+review; no live work without explicit authorisation.
