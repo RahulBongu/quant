@@ -37,11 +37,18 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   rolling-origin evaluation (`backtest/walkforward.py`, 16 folds, 7d holdout
   reserved untouched). Result: all baselines lose in ~every fold under base
   costs (win_rate 0.00–0.06); costs + 1m churn dominate. No promotion.
+- Timeframe × turnover grid (2026-12-07): complete-bucket aggregation to
+  5m/15m/60m (`data/aggregation.py`) + v2 dead-band/margin/flat-through
+  rules (`*_v2_targets`, `v2_specs()`). Losses shrink ~10× per timeframe
+  step; v2 cuts 1m unit turnover sharply (ema fees 95k→14k). Best cell
+  mean_reversion_v2@60m: base +2,327 / pessimistic −208 over 15 folds —
+  noise-level, single falling-market regime. Still no gate-passing
+  candidate; holdout UNSPENT.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **60 passed**, Ruff clean. Windows Python: 57 passed, 3 skipped.
+WSL: **72 passed**, Ruff clean. Windows Python: 69 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -69,10 +76,10 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Research direction decision (owner): the 1m baselines churn too much for
-base costs (760–2,111 fills / 16 days). Options: (a) lower-frequency bars
-(5m/15m/1h aggregation) with the same baselines, (b) turnover-reducing
-signal rules, (c) accept baselines as comparators only and accumulate
-longer paper sessions. Holdout (from 2026-11-30, 10,080 bars) remains
-UNSPENT until a candidate exists. No Phase 7 without a gate-passing
-candidate + independent review; no live work without explicit authorisation.
+Owner decision among evidence-backed options: (1) extend history to ~90d
+for tighter 60m estimates (more folds, multiple regimes); (2) run the
+least-bad config (mean_reversion_v2@60m) in an extended paper session as
+operational evidence only — not promotion; (3) new-hypothesis research
+(regime/volatility filters). Holdout (from 2026-11-30, 10,080 1m bars)
+remains UNSPENT until a candidate passes predeclared gates. No Phase 7
+without independent review; no live work without explicit authorisation.

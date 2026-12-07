@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 — 2026-12-07 (timeframe × turnover grid)
+
+- Complete-bucket bar aggregation 1m→5m/15m/60m (`data/aggregation.py`),
+  funding cadence scaled per timeframe (8h).
+- Turnover-reduced v2 rules: EMA dead-band sticky, margin breakout with
+  flat-through exits, rarer-entry mean reversion (`*_v2_targets`,
+  `v2_specs()`); truncation-invariance + unit-turnover tests.
+- Grid evidence (30d, holdout unspent): losses fall ~10× per timeframe
+  step; v2 cuts 1m fees ~7× (ema). Best cell MRv2@60m base +2,327 /
+  pessimistic −208 over 15 folds — noise-level; no promotion (D-009).
+
 ## 0.3.0 — 2026-12-07 (30d dataset + walk-forward)
 
 - Paginated history fetch (`fetch_bars_range`, per-page immutable raw

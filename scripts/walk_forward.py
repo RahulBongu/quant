@@ -1,12 +1,13 @@
-"""Walk-forward evaluation of the three baselines on a processed dataset.
+"""Walk-forward evaluation grid: timeframes x strategy variants x costs.
 
 Rolling-origin test windows (default: 7d train history buffer, 1d tests,
-1d step) under BASE and PESSIMISTIC costs. The final --holdout-days are
-reserved and never simulated. Writes JSON evidence to reports/generated/
-and prints a per-strategy summary. Exits 2 if no dataset is found.
+1d step) under BASE and PESSIMISTIC costs, with the funding cadence scaled
+to the bar timeframe (8h). The final --holdout-days are reserved per
+timeframe and never simulated. Writes JSON evidence to reports/generated/
+and prints a per-config summary. Exits 2 if no dataset is found.
 
 No profitability claim: this measures how fixed baselines behave
-out-of-sample under realistic costs.
+out-of-sample under realistic costs at each timeframe.
 """
 
 from __future__ import annotations
@@ -14,33 +15,44 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 
 from quant_lab.backtest.simulator import BASE, PESSIMISTIC
 from quant_lab.backtest.walkforward import evaluate_walk_forward
+from quant_lab.data.aggregation import aggregate_bars, bars_per_day, funding_interval_bars
 from quant_lab.data.store import csv_to_bars
 from quant_lab.strategies.baselines import (
     breakout_targets,
+    breakout_v2_targets,
     ema_trend_targets,
+    ema_trend_v2_targets,
     mean_reversion_targets,
+    mean_reversion_v2_targets,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-STRATEGIES = {
+V1 = {
     "ema_trend": ema_trend_targets,
     "breakout": breakout_targets,
     "mean_reversion": mean_reversion_targets,
 }
-COSTS = {"base": BASE, "pessimistic": PESSIMISTIC}
-BARS_PER_DAY = 24 * 60  # 1m bars
+V2 = {
+    "ema_trend_v2": ema_trend_v2_targets,
+    "breakout_v2": breakout_v2_targets,
+    "mean_reversion_v2": mean_reversion_v2_targets,
+}
+TIMEFRAME_MINUTES = {"1m": 1, "5m": 5, "15m": 15, "60m": 60}
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", type=Path, default=None)
     parser.add_argument("--instrument", default="BTCUSDT")
+    parser.add_argument("--timeframes", default="1m", help="comma list: 1m,5m,15m,60m")
+    parser.add_argument("--variants", default="v1", help="v1, v2, or both")
     parser.add_argument("--train-days", type=float, default=7.0)
     parser.add_argument("--test-days", type=float, default=1.0)
     parser.add_argument("--step-days", type=float, default=1.0)
@@ -63,37 +75,61 @@ def main(argv: list[str] | None = None) -> int:
     if csv_path is None or not csv_path.exists():
         print(f"DATASET_NOT_FOUND: {csv_path}")
         return 2
-    bars = csv_to_bars(csv_path.read_bytes())
-    result = evaluate_walk_forward(
-        bars,
-        STRATEGIES,
-        [BASE, PESSIMISTIC],
-        train_size=int(args.train_days * BARS_PER_DAY),
-        test_size=int(args.test_days * BARS_PER_DAY),
-        step=int(args.step_days * BARS_PER_DAY),
-        holdout_bars=int(args.holdout_days * BARS_PER_DAY),
-        base_quantity=args.base_quantity,
-    )
+    timeframes = [t.strip() for t in args.timeframes.split(",") if t.strip()]
+    unknown = [t for t in timeframes if t not in TIMEFRAME_MINUTES]
+    if unknown:
+        print(f"UNSUPPORTED_TIMEFRAME: {unknown}")
+        return 2
+    strategies: dict = {}
+    if args.variants in ("v1", "both"):
+        strategies.update(V1)
+    if args.variants in ("v2", "both"):
+        strategies.update(V2)
+    if not strategies:
+        print(f"UNSUPPORTED_VARIANTS: {args.variants}")
+        return 2
+
+    bars_1m = csv_to_bars(csv_path.read_bytes())
+    grid: dict[str, dict] = {}
+    for tf in timeframes:
+        minutes = TIMEFRAME_MINUTES[tf]
+        bars = aggregate_bars(bars_1m, source_minutes=1, target_minutes=minutes)
+        per_day = bars_per_day(minutes)
+        cadence = funding_interval_bars(minutes)
+        costs = [
+            replace(BASE, name=f"base-{tf}", funding_interval_bars=cadence),
+            replace(PESSIMISTIC, name=f"pessimistic-{tf}", funding_interval_bars=cadence),
+        ]
+        grid[tf] = evaluate_walk_forward(
+            bars,
+            strategies,
+            costs,
+            train_size=int(args.train_days * per_day),
+            test_size=int(args.test_days * per_day),
+            step=int(args.step_days * per_day),
+            holdout_bars=int(args.holdout_days * per_day),
+            base_quantity=args.base_quantity,
+        )
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     out_dir = ROOT / "reports" / "generated"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"walk-forward-{stamp}.json"
-    payload = {"dataset_csv": str(csv_path), **result}
-    out_path.write_text(json.dumps(payload, indent=2))
+    out_path.write_text(json.dumps({"dataset_csv": str(csv_path), "grid": grid}, indent=2))
     print(f"WROTE: {out_path}")
-    print(
-        f"bars={result['bars_total']} ({result['dataset_start_ts']} .. "
-        f"{result['dataset_end_ts']}); holdout reserved from "
-        f"{result['holdout_start_ts']} (evaluated={result['holdout_evaluated']})"
-    )
-    for name, by_cost in result["results"].items():
-        for cost_name, agg in by_cost.items():
-            print(
-                f"{name:16s} {cost_name:12s} folds={agg['folds']:3d} "
-                f"win_rate={agg['win_rate']:.2f} "
-                f"total_realized={agg['total_realized_pnl']:>14s} "
-                f"fees={agg['total_fees']:>12s} fills={agg['total_fills']}"
-            )
+    for tf, res in grid.items():
+        print(
+            f"[{tf}] bars={res['bars_total']} ({res['dataset_start_ts']} .. "
+            f"{res['dataset_end_ts']}); holdout from {res['holdout_start_ts']} "
+            f"(evaluated={res['holdout_evaluated']})"
+        )
+        for name, by_cost in res["results"].items():
+            for cost_name, agg in by_cost.items():
+                print(
+                    f"  {name:18s} {cost_name:16s} folds={agg['folds']:3d} "
+                    f"win_rate={agg['win_rate']:.2f} "
+                    f"total_realized={agg['total_realized_pnl']:>16s} "
+                    f"fees={agg['total_fees']:>12s} fills={agg['total_fills']}"
+                )
     return 0
 
 

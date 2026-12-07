@@ -49,7 +49,7 @@ PYTHONPATH=src .venv/bin/python scripts/fetch_binance_history.py --days 30   # p
 PYTHONPATH=src .venv/bin/python scripts/walk_forward.py      # rolling-origin eval, holdout unspent
 ```
 
-Current verified state: **60 tests pass in WSL** (57 pass + 3 skip on native
+Current verified state: **72 tests pass in WSL** (69 pass + 3 skip on native
 Windows Python, where Nautilus/Parquet are absent). Phase gates, honest
 limitations, and next steps: `docs/IMPLEMENTATION_STATUS.md`.
 

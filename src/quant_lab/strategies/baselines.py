@@ -91,6 +91,162 @@ def mean_reversion_targets(bars: list[Bar], lookback: int = 20, entry_z: float =
     return targets
 
 
+def ema_trend_v2_targets(
+    bars: list[Bar], fast: int = 5, slow: int = 20, band_bps: float = 20.0, exit_bps: float = 10.0
+) -> list[int]:
+    """Turnover-reduced EMA trend: sticky target inside a dead-band.
+
+    Enter/flip only when the EMA spread exceeds +/-band; go flat when the
+    spread shrinks inside +/-exit band; otherwise hold the prior target.
+    Cuts the zero-crossing churn that made v1 unprofitable at 1m.
+    """
+    if fast < 1 or slow <= fast:
+        raise ValueError("require 1 <= fast < slow")
+    if not (0 <= exit_bps < band_bps):
+        raise ValueError("require 0 <= exit_bps < band_bps")
+    closes = _closes(bars)
+    fast_ema = ema_series(closes, fast)
+    slow_ema = ema_series(closes, slow)
+    band = band_bps / 10_000
+    exit_band = exit_bps / 10_000
+    current = 0
+    targets: list[int] = []
+    for f, s in zip(fast_ema, slow_ema, strict=True):
+        if f is not None and s is not None and s > 0:
+            rel = (f - s) / s
+            if rel > band:
+                current = 1
+            elif rel < -band:
+                current = -1
+            elif abs(rel) < exit_band:
+                current = 0
+        targets.append(current)
+    return targets
+
+
+def breakout_v2_targets(
+    bars: list[Bar], lookback: int = 20, margin_bps: float = 10.0
+) -> list[int]:
+    """Breakout with confirmation margin; exits pass through flat.
+
+    From flat, enter only on a close beyond the prior range by margin.
+    From long (short), an opposite breakout exits to flat — never flips
+    directly — halving reversal turnover versus v1.
+    """
+    if lookback < 1:
+        raise ValueError("lookback must be >= 1")
+    if margin_bps < 0:
+        raise ValueError("margin_bps must be >= 0")
+    margin = margin_bps / 10_000
+    closes = _closes(bars)
+    current = 0
+    targets: list[int] = []
+    for i, close in enumerate(closes):
+        if i >= lookback:
+            window = closes[i - lookback : i]
+            up = close > max(window) * (1 + margin)
+            down = close < min(window) * (1 - margin)
+            if current == 0:
+                if up:
+                    current = 1
+                elif down:
+                    current = -1
+            elif current == 1 and down:
+                current = 0
+            elif current == -1 and up:
+                current = 0
+        targets.append(current)
+    return targets
+
+
+def mean_reversion_v2_targets(
+    bars: list[Bar], lookback: int = 20, entry_z: float = 2.5, exit_z: float = 0.5
+) -> list[int]:
+    """Mean reversion with rarer entries and flat-through exits.
+
+    From flat, enter at |z| >= entry_z (2.5, rarer than v1's 2.0). Long
+    exits to flat once z rises above -exit_z; short symmetrically. Never
+    flips directly from long to short.
+    """
+    if lookback < 2:
+        raise ValueError("lookback must be >= 2")
+    if not (entry_z > exit_z >= 0):
+        raise ValueError("require entry_z > exit_z >= 0")
+    closes = _closes(bars)
+    current = 0
+    targets: list[int] = []
+    for i, close in enumerate(closes):
+        if i >= lookback:
+            window = closes[i - lookback : i]
+            mean = sum(window) / len(window)
+            var = sum((x - mean) ** 2 for x in window) / len(window)
+            std = math.sqrt(var)
+            if std > 0:
+                z = (close - mean) / std
+                if current == 0:
+                    if z <= -entry_z:
+                        current = 1
+                    elif z >= entry_z:
+                        current = -1
+                elif current == 1 and z > -exit_z:
+                    current = 0
+                elif current == -1 and z < exit_z:
+                    current = 0
+        targets.append(current)
+    return targets
+
+
+def v2_specs() -> dict[str, StrategySpec]:
+    sizing = "target position in {-1,0,+1} units of base quantity"
+    return {
+        "ema_trend_v2": StrategySpec(
+            name="ema_trend_v2",
+            version="0.2.0",
+            thesis="v1 EMA trend churns at 1m; a dead-band makes flips rare "
+            "enough that base costs stop dominating.",
+            inputs=("close",),
+            entry_rule="EMA spread/slow > +20bps -> long; < -20bps -> short",
+            exit_rule="|spread| < 10bps -> flat; otherwise sticky",
+            sizing_interface=sizing,
+            expected_holding_period="hours to days",
+            failure_modes=(
+                "band keeps position through genuine reversals",
+                "still cost-bound at 1m",
+            ),
+            params={"fast": 5, "slow": 20, "band_bps": 20.0, "exit_bps": 10.0},
+        ),
+        "breakout_v2": StrategySpec(
+            name="breakout_v2",
+            version="0.2.0",
+            thesis="Margin-confirmed breakouts with flat-through exits cut "
+            "false-breakout churn versus v1.",
+            inputs=("close",),
+            entry_rule="close beyond prior lookback range by >10bps -> enter",
+            exit_rule="opposite breakout -> flat (no direct flip)",
+            sizing_interface=sizing,
+            expected_holding_period="intraday to swing",
+            failure_modes=(
+                "margin delays genuine breakouts",
+                "range days whipsaw to flat repeatedly",
+            ),
+            params={"lookback": 20, "margin_bps": 10.0},
+        ),
+        "mean_reversion_v2": StrategySpec(
+            name="mean_reversion_v2",
+            version="0.2.0",
+            thesis="Rarer |z|>=2.5 entries and flat-through exits reduce "
+            "v1's rapid re-entry churn.",
+            inputs=("close",),
+            entry_rule="z <= -2.5 -> long; z >= +2.5 -> short (vs prior window)",
+            exit_rule="long exits when z > -0.5; short when z < +0.5",
+            sizing_interface=sizing,
+            expected_holding_period="minutes to hours",
+            failure_modes=("trend days", "news-driven permanent repricing"),
+            params={"lookback": 20, "entry_z": 2.5, "exit_z": 0.5},
+        ),
+    }
+
+
 def baseline_specs() -> dict[str, StrategySpec]:
     return {
         "ema_trend": StrategySpec(

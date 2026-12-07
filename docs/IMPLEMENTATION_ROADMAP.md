@@ -36,9 +36,11 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Research direction (owner decision): lower-frequency bars and/or
-   turnover-reduced rules — 30d walk-forward shows 1m baselines lose in
-   ~every fold under base costs (win_rate 0.00–0.06). Holdout UNSPENT.
+1. Research direction (owner decision): extend history (~90d, multiple
+   regimes) and/or paper-run the least-bad config as operational evidence.
+   30d grid: losses shrink ~10× per timeframe step; best cell
+   (MRv2@60m) ≈ breakeven pessimistic — no gate-passing candidate yet.
+   Holdout UNSPENT.
 2. Accumulate longer (multi-hour/overnight) paper sessions as operational
    evidence; keep rules frozen per session.
 3. Decide MLflow vs JSON tracker based on experiment volume (D-006).
