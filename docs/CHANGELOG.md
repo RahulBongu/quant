@@ -9,6 +9,9 @@
   buckets (`iter_completed_buckets`), paginated warmup fetch for
   >1000 source bars, v2 strategies selectable. Funding is not applied
   inside the paper runtime (recorded in session config).
+- 60m paper sessions: #1 stopped fail-closed on a transient DNS fault
+  (safety path verified live); bounded poll retries added; #2 completed
+  cleanly (120/120 polls, exit 0, 0 incidents, flat targets, 0 fills).
 
 ## 0.4.0 — 2026-12-07 (timeframe × turnover grid)
 

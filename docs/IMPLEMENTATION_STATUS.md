@@ -53,6 +53,8 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   targets, 0 fills — then a transient DNS failure stopped the run
   fail-closed (exit 3, kill switch engaged): the safety path verified live.
   Bounded poll retries added (logged; exhaustion still stops everything).
+- 60m paper session #2 (2026-12-07): clean completion after the retry fix
+  — 120/120 polls, exit 0, 0 incidents, 2 live hourly buckets (flat, 0 fills).
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
@@ -85,10 +87,9 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Extended paper session (mean_reversion_v2@60m, operational evidence only)
-running/next; research remains: no candidate passes gates on 90d evidence
-(gross ≈ costs). Options: new-hypothesis research (regime/volatility
-filters), richer features, or accept baselines as comparators and focus on
-operational maturity. Holdout (from 2026-11-30) remains UNSPENT until a
-candidate passes predeclared gates. No Phase 7 without independent
-review; no live work without explicit authorisation.
+Research options (owner decision): new-hypothesis work (regime/volatility
+filters, richer features) — 90d evidence shows baselines' gross ≈ costs.
+Extended paper sessions can accompany any future candidate as operational
+evidence. Holdout (from 2026-11-30) remains UNSPENT until a candidate
+passes predeclared gates. No Phase 7 without independent review; no live
+work without explicit authorisation.
