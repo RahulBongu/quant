@@ -16,6 +16,7 @@ from decimal import Decimal
 from typing import Protocol
 
 from quant_lab.backtest.simulator import BASE, CostModel
+from quant_lab.data.live_feed import FeedIntegrityError
 from quant_lab.data.models import Bar
 from quant_lab.execution.orders import OrderManager, OrderState
 from quant_lab.portfolio.ledger import BUY, SELL, Fill, Ledger
@@ -37,6 +38,39 @@ class ReplaySource:
             if self.disconnect_at is not None and i == self.disconnect_at:
                 raise ConnectionError("simulated feed disconnect (fault injection)")
             yield bar
+
+
+class OnlineTargetFeed:
+    """Targets computed online as bars arrive; warmup bars are flat.
+
+    Implements the list protocol used by PaperRuntime, so the same runtime
+    serves replay (precomputed list) and live polling (computed per bar).
+    """
+
+    def __init__(self, warmup: int, target_fn) -> None:
+        self.warmup = warmup
+        self.target_fn = target_fn
+        self.bars: list[Bar] = []
+        self.targets: list[int] = []
+
+    def append(self, bar: Bar) -> int:
+        self.bars.append(bar)
+        target = 0 if len(self.bars) <= self.warmup else self.target_fn(self.bars)
+        self.targets.append(target)
+        return target
+
+    def __len__(self) -> int:
+        return len(self.targets)
+
+    def __getitem__(self, idx: int) -> int:
+        return self.targets[idx]
+
+
+def tee_into(source, feed: OnlineTargetFeed):
+    """Feed each yielded bar into the online target computation first."""
+    for bar in source:
+        feed.append(bar)
+        yield bar
 
 
 @dataclass
@@ -176,7 +210,7 @@ class PaperRuntime:
                             report.rejected_intents += 1
                             report.rejection_reasons.extend(decision.reasons)
                 self.ledger.record_equity(bar.ts, marks)
-        except ConnectionError as exc:
+        except (FeedIntegrityError, OSError) as exc:
             report.stopped_on_fault = True
             report.incidents.append(f"feed fault at bar {idx}: {exc}")
             self.gateway.kill_switch.engage("feed disconnect during paper run")

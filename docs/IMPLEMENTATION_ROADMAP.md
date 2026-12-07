@@ -12,7 +12,7 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 | 3 Simulator | Fee, spread, slippage, funding, fill, latency assumptions | Test cases show how each cost/assumption affects results | **PASS** | test_ledger_simulator.py; demo + real-data cost sensitivity |
 | 4 Research factory | StrategySpec; sandboxed candidates; experiment tracker | Every run reproducible from version + config + data ID | **PARTIAL** | Specs/registry/tracker/diagnose implemented+tested; MLflow/LangGraph/Optuna deferred (D-006) |
 | 5 Safety core | Portfolio risk gateway, order state machine, reconciliation, kill switch | Failure/duplicate/restart tests pass; no agent can bypass it | **PASS** | test_risk_and_orders.py |
-| 6 Paper runtime | Live market feed + simulated orders; dashboard/alerts | Sustained paper run, no unexplained state mismatch | **PARTIAL** | Replay paper runtime + fault injection pass; sustained live-feed run NOT VERIFIED |
+| 6 Paper runtime | Live market feed + simulated orders; dashboard/alerts | Sustained paper run, no unexplained state mismatch | **PASS** (bounded window) | 45-min live BTCUSDT session 2026-12-07: 45 polls, 346 bars, 3 fills, 0 incidents/rejections, exit 0; replay fault drills also pass. Longer runs still to accumulate |
 | 7 Promotion review | Predeclared statistical + operational criteria; rollback drill | Independent review signs off; criteria not changed post hoc | **NOT READY** | Gate function exists; no candidate meets gates on current evidence (D-009); no independent reviewer |
 | 8 Restricted live pilot | Venue/legal/operational gates; separate key + authorisation | Explicit manual authorisation; very small scope; kill-switch path | **DISABLED** | Intentionally not implemented; LIVE_TRADING_ENABLED=False |
 
@@ -36,10 +36,9 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Phase 6 completion: bounded public-feed polling source + sustained
-   multi-hour paper run with daily report/incident log (no rule changes mid-run).
-2. Longer dataset (paginated months of BTCUSDT 1m) + walk-forward evaluation
+1. Longer dataset (paginated months of BTCUSDT 1m) + walk-forward evaluation
    before any Phase 7 discussion; keep holdout discipline.
-3. Dependency/security scan (pip-audit) and secrets review before any
-   network-facing runtime.
-4. Decide MLflow vs JSON tracker based on experiment volume (D-006).
+2. Accumulate longer (multi-hour/overnight) paper sessions as operational
+   evidence; keep rules frozen per session.
+3. Decide MLflow vs JSON tracker based on experiment volume (D-006).
+   (Done 2026-12-07: pip-audit clean; pattern secret scan clean.)

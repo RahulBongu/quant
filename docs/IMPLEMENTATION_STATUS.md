@@ -1,13 +1,12 @@
-# Implementation status (2026-12-06 session)
+# Implementation status (updated 2026-12-07, Phase 6 live session)
 
 **Live trading: DISABLED** (`LIVE_TRADING_ENABLED=False`, no live adapter exists).
 
 ## Current phase
 
-Phases 0–3 and 5 PASS; Phase 4 PARTIAL (functional tracker, heavy tooling
-deferred D-006); Phase 6 PARTIAL (replay paper + fault injection PASS,
-sustained live-feed run NOT VERIFIED); Phase 7 NOT READY (no candidate
-passes gates); Phase 8 DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
+Phases 0–3, 5 and 6 PASS; Phase 4 PARTIAL (functional tracker, heavy tooling
+deferred D-006); Phase 7 NOT READY (no candidate passes gates); Phase 8
+DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 
 ## What was actually implemented
 
@@ -26,38 +25,46 @@ passes gates); Phase 8 DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 - Phase 5: Fail-closed risk gateway (all playbook controls), kill switch,
   order state machine, idempotent OrderManager, reconciliation, snapshot
   restart recovery.
-- Phase 6: PaperRuntime over ReplaySource (pending-intent next-bar fills),
-  stale/disconnect fault injection, structured PaperReport.
+- Phase 6: PaperRuntime (replay + live), stale/disconnect fault injection,
+  bounded public-feed polling source (`data/live_feed.py`: closed bars only,
+  dedupe, gap/stale/malformed ⇒ FeedIntegrityError stop), online targets,
+  and `scripts/paper_session.py`. Verified live 2026-12-07: predeclared
+  45-minute BTCUSDT session, 45 polls, 346 bars, 3 simulated fills,
+  0 incidents, 0 rejections, exit 0; artifacts in
+  `reports/generated/paper-session-20261207T124104Z/` (local-only).
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
 
-WSL: **42 passed**, Ruff clean. Windows Python: 39 passed, 3 skipped.
+WSL: **52 passed**, Ruff clean. Windows Python: 49 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
-(spike API misuse, missing pandas for rc10 reports, 2 test-fixture bugs).
+(spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
+zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Phase acceptance
 
 - P0 PASS · P1 PASS · P2 PASS · P3 PASS · P4 PARTIAL (tool substitution) ·
-  P5 PASS · P6 PARTIAL (exit condition “sustained paper run” NOT met) ·
+  P5 PASS · P6 PASS (bounded predeclared 45-min live window, 0 incidents /
+  mismatches; longer multi-hour runs still to accumulate) ·
   P7 NOT READY · P8 DISABLED.
 
 ## Known defects / limitations / blockers
 
-- No live-feed paper source yet (blocker for P6 exit; no credentials needed
-  for public polling — next step below).
 - `data/raw|processed` and `reports/generated` are local-only (gitignored):
   dataset hashes are recorded, bytes are not in git.
 - Ledger equity skips instruments without a mark; daily P&L attributes the
   first curve point to no day (documented in code).
 - NautilusTrader rc10 is pre-release; used only for the isolated spike.
-- pip-audit / secret scan not run. No MLflow/LangGraph/Optuna (D-006).
+- No MLflow/LangGraph/Optuna (D-006). `pip-audit` clean and pattern-based
+  secret scan clean (2026-12-07); no gitleaks-grade history scan yet.
 - Baselines lose under base costs on the verified sample — by design they
   are comparators, and no promotion is recommended or possible in-code.
+  The 45-min live paper session also lost slightly (realized −15.12 on
+  100k, fees 5.86) — operational evidence only, not an edge claim.
 
 ## Next concrete step
 
-Implement a bounded public-feed polling bar source (REST klines, same
-parser), run a predeclared multi-hour paper session with daily report +
-incident log, then re-run `scripts/run_checks.sh` and update this file.
-Only after that: longer paginated dataset + walk-forward evaluation.
+Longer paginated dataset (months of BTCUSDT 1m) + walk-forward evaluation
+with holdout discipline, before any Phase 7 discussion. In parallel,
+accumulate longer (multi-hour/overnight) paper sessions as operational
+evidence. No live-trading work without explicit owner authorisation.

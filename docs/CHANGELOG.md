@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 — 2026-12-07 (Phase 6 live paper session)
+
+- Bounded public-feed polling source (`data/live_feed.py`): closed bars
+  only, dedupe, gap/stale/malformed ⇒ FeedIntegrityError stop.
+- `OnlineTargetFeed` + `scripts/paper_session.py`: predeclared frozen
+  session config, per-bar events, incident log, daily report, result JSON.
+- Verified live: 45-min BTCUSDT session, 45 polls, 346 bars, 3 simulated
+  fills, 0 incidents/rejections, exit 0 (realized −15.12 — operational
+  evidence, no edge claim). 52 tests pass, Ruff clean.
+- Hardening: `pip-audit` clean; `scripts/secret_scan.sh` clean over
+  worktree + history.
+- Bugs found by new tests: zero-warmup full-history slice; fixed-size poll
+  window false gap alarms on slow polls.
+
+Explicitly not included: live trading (disabled), MLflow/LangGraph/Optuna
+(D-006), Phase 7 promotion (no candidate passes gates).
+
 ## 0.1.0 — 2026-12-06 (Phases 0–6 core, session 1)
 
 - Phase 0: WSL/uv/Python 3.13.18 environment, pinned

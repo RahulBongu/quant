@@ -36,11 +36,11 @@ gates plus explicit manual authorisation that does not exist.
 
 ## Not yet done / NOT VERIFIED
 
-- Sustained paper run on a live feed (Phase 6 exit condition) — replay-only
-  fault drills pass; live polling source + multi-hour run still to do.
-- Dependency vulnerability scan (e.g. pip-audit) — **not run** in this session.
-- Secrets scanning of history (gitleaks etc.) — **not run** yet; history is
-  currently a single root commit, so adding a scan now is cheap.
+- Longer (multi-hour/overnight) live-feed paper runs — a bounded predeclared
+  45-min live session passed 2026-12-07 (0 incidents, exit 0); longer runs
+  still to accumulate as operational evidence.
+- Gitleaks-grade secret-history scan — pattern-based `scripts/secret_scan.sh`
+  is clean over worktree + all revisions; full scanner not yet run.
 - Backups, disk-full behaviour, DB-unavailability drills (no DB yet by design).
 - The pinned NautilusTrader 2.0.0rc10 is a **pre-release**: it must never be
   treated as production-ready; reassess stable before any live consideration.

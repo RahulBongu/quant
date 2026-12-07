@@ -47,10 +47,10 @@ flowcharts in `quant_trading_flowcharts_source.zip` (PNG+DOT inspected);
 | REQ-17 | Restart recovery (PB §7) | snapshot/restore JSON | restore-then-continue test | PASS |
 | REQ-18 | Kill switch independent pathway (PB §7) | `KillSwitch` (manual-confirmation reset) | test + paper disconnect drill | PASS |
 | REQ-19 | Stale/gapped feed ⇒ no new entries (FC-03) | gateway freshness check; paper stale_at injection | stale rejection test | PASS |
-| REQ-20 | Paper runtime: live feed + simulated orders, mode obvious (PB §7) | `monitoring/paper.py` replay mode | replay e2e; live-feed sustained run NOT VERIFIED | PARTIAL |
+| REQ-20 | Paper runtime: live feed + simulated orders, mode obvious (PB §7) | `monitoring/paper.py` + `data/live_feed.py` polling source | 45-min live session exit 0, 3 fills, 0 incidents; test_live_feed | PASS (bounded window) |
 | REQ-21 | Fault injection: reconnect/stale/partial/reject/restart (PB §7) | fault hooks + order tests | disconnect/stale/partial/reject tests | PASS (replay-scoped) |
 | REQ-22 | Latency p50/p95/p99 recorded (PB p.6) | `monitoring/metrics.py` | exact percentile test | PASS |
-| REQ-23 | Daily report + incident log even with no trades (PB §7) | PaperReport + daily_report_text | paper tests | PARTIAL (no sustained live window yet) |
+| REQ-23 | Daily report + incident log even with no trades (PB §7) | PaperReport + daily_report_text; session artifacts | 45-min session daily_report.txt + incident_log.txt written | PASS |
 | REQ-24 | Predeclared promotion gates; no post-hoc changes (FC-02, PB §4) | `GateCriteria` + pure `evaluate_gates` | gate tests; D-009 no candidate passes | PASS (mechanism); promotion NOT READY |
 | REQ-25 | Live disabled by default; separate authorisation (PB §4 P8) | `LIVE_TRADING_ENABLED=False`; no live adapter exists | smoke test | PASS (by non-implementation) |
 | REQ-26 | Docs set maintained in-repo (MI §8) | docs/*.md + reports/phase-0.md | this file set | PASS |

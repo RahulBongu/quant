@@ -12,7 +12,7 @@ flowchart TB
     ING --> SIM[Event simulator<br/>next-bar execution, costs]
     REG --> GATE{Predeclared gates<br/>validation + holdout + pessimistic}
     SIM --> GATE
-    GATE -->|pass only| PAPER[Paper runtime<br/>REPLAY / future polling feed]
+    GATE -->|pass only| PAPER[Paper runtime<br/>REPLAY / polling public feed]
     PAPER --> RISK[Independent risk gateway<br/>fail-closed, kill switch]
     RISK -->|allow / reject| OM[Order manager<br/>state machine, dedup, reconcile]
     OM --> LED[Ledger<br/>fills, fees, funding, P&L, drawdown]
@@ -25,14 +25,14 @@ flowchart TB
 
 | Package | Responsibility | May not |
 |---|---|---|
-| `data` | Public loaders, validation, immutable archive, manifests, Parquet | invent/alter raw data |
+| `data` | Public loaders, polling feed (closed bars only, gap/stale stop), validation, immutable archive, manifests, Parquet | invent/alter raw data |
 | `strategies` | StrategySpec + pure causal target functions | access future bars, place orders |
 | `backtest` | Cost presets, next-bar simulator, chronological splits, holdout guard | shuffle time, evaluate holdout twice |
 | `portfolio` | Average-cost ledger, realized/unrealized P&L, funding, drawdown | net across instruments silently |
 | `risk` | Single fail-closed gateway for all strategies | be bypassed by research/AI code |
 | `execution` | Order states, idempotent IDs, bounded retries, reconciliation, snapshot recovery | blind-retry UNKNOWN |
 | `research` | Registry, gates (max PAPER_APPROVED), failure taxonomy | promote to live (raises) |
-| `monitoring` | Latency, alert dedup, paper runtime + fault injection | place real orders (none exist) |
+| `monitoring` | Latency, alert dedup, paper runtime (replay + live), fault injection, daily report | place real orders (none exist) |
 | `workflows` | Reserved; LangGraph deferred per D-006 | — |
 
 ## Key contracts
@@ -48,3 +48,8 @@ flowchart TB
 - **Unknown state:** reconciliation mismatch/missing/unknown ⇒ report
   `ok=False`; callers must stop opening risk (paper runtime engages the
   kill switch on feed faults).
+- **Live/paper feed:** polls public REST klines, emits only closed bars,
+  deduplicates by timestamp, and treats gap/stale/malformed payload as
+  `FeedIntegrityError` — the runtime stops new risk rather than trading on
+  uncertain state. `scripts/paper_session.py` freezes the run config first
+  and always writes events, incident log, daily report and result JSON.

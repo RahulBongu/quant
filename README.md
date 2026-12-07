@@ -38,13 +38,16 @@ uv pip install --python .venv/bin/python -r requirements.lock.txt
 
 ```bash
 bash scripts/run_checks.sh                                   # pytest + ruff
+bash scripts/secret_scan.sh                                  # credential pattern scan (worktree + history)
 .venv/bin/python scripts/nautilus_spike.py                   # Phase 0 spike (synthetic)
 PYTHONPATH=src .venv/bin/python scripts/demo_backtest.py     # synthetic demo, 3 cost presets
 PYTHONPATH=src .venv/bin/python scripts/fetch_binance_sample.py   # public BTCUSDT 1m -> data/
 PYTHONPATH=src .venv/bin/python scripts/run_baselines_on_dataset.py
+PYTHONPATH=src .venv/bin/python scripts/paper_session.py --minutes 45 --poll-seconds 60
+                                                             # live public feed, PAPER fills only
 ```
 
-Current verified state: **42 tests pass in WSL** (39 pass + 3 skip on native
+Current verified state: **52 tests pass in WSL** (49 pass + 3 skip on native
 Windows Python, where Nautilus/Parquet are absent). Phase gates, honest
 limitations, and next steps: `docs/IMPLEMENTATION_STATUS.md`.
 

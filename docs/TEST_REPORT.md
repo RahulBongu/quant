@@ -1,4 +1,4 @@
-# Test report (actual outcomes, 2026-12-06)
+# Test report (actual outcomes, 2026-12-06, updated 2026-12-07)
 
 Environment: WSL2 Ubuntu 26.04, Python 3.13.18, pytest 9.2.0, ruff 0.17.6,
 nautilus_trader 2.0.0rc10 (`requirements.lock.txt`).
@@ -21,6 +21,14 @@ nautilus_trader 2.0.0rc10 (`requirements.lock.txt`).
 | 12 | `scripts/fetch_binance_sample.py` | **OK**: 500 BTCUSDT 1m bars; validation ok=true (0 dup/gap/invalid/outlier); raw sha256 `ffad524cdbc87d0f5ecf45b5bc16b33ec99f6f90de2c526cc6a696f8924688a7`; CSV manifest sha256 `5560919f2c1c0efad3ae38bfdd584772f650807afb2ab0f71d2255335dcbab59`; Parquet written |
 | 13 | `scripts/run_baselines_on_dataset.py` | Completed. **All three baselines lose under base+pessimistic costs on train/validation/holdout of this 500-bar sample** (e.g. ema_trend holdout realized −761.59 base, −1624.19 pessimistic; mean_reversion validation −55.51 base despite +412.10 optimistic). No candidate meets promotion gates |
 | 14 | `git status --short --ignored` | `.venv/`, `data/`, `reports/generated/`, caches correctly ignored; no secrets/datasets tracked |
+| 15 | `bash scripts/run_checks.sh` (live-feed work, 1st) | FAIL: 48 passed, 2 failed + 4 Ruff errors. Failures were fixture bugs: fake exchange returned only closed bars (no in-progress candle to exclude) and dropped the newest bar (refetch still contiguous). Fixed fake to mimic real endpoint + interior-bar drop; Ruff: unused imports/E501 fixed |
+| 16 | `bash scripts/run_checks.sh` (final) | **52 passed; Ruff clean**. Bugs found+fixed en route: `warmup_bars=0` sliced to full history (now anchors on latest closed bar); poll window hardcoded 3 bars (now scales with poll interval — slow polls no longer false-positive as gaps); malformed payload ⇒ FeedIntegrityError |
+| 17 | Windows `py -3.13 -m pytest -q` | **49 passed, 3 skipped** |
+| 18 | `scripts/paper_session.py --minutes 0` (smoke) | OK: 60 warmup bars, all 5 artifacts written, exit 0 |
+| 19 | `scripts/paper_session.py --minutes 3 --poll-seconds 20` (live) | OK: 303 bars, 9 polls, 1 simulated fill, 0 incidents, exit 0; latency p50 0.56s / p99 1.12s |
+| 20 | `scripts/paper_session.py --minutes 45 --poll-seconds 60` (live evidence run) | **OK, exit 0**: 45 polls, 346 bars (300 warmup + 46 live), 3 simulated fills, 0 rejected, 0 incidents, stopped_on_fault=false; realized −15.12, fees 5.86, final equity 99997.96, max DD 19.11; events=346 lines = bars = equity points. Local dir `reports/generated/paper-session-20261207T124104Z/` |
+| 21 | `uvx pip-audit -r requirements.lock.txt` | **No known vulnerabilities found** |
+| 22 | `bash scripts/secret_scan.sh` | No credential-shaped assignments in worktree or any git revision; `.env.example` names-only |
 
 ## Coverage map (MI §7)
 
@@ -32,13 +40,13 @@ alert dedup/latency percentiles ✓.
 
 ## Not verified
 
-- Sustained live-feed paper run (Phase 6 exit) — replay drills only.
+- Longer (multi-hour/overnight) live paper sessions — 45-min bounded window verified; fault drills cover disconnect/stale/gap paths synthetically.
 - MLflow/LangGraph/Optuna integration — deferred (D-006), tracker substituted.
-- pip-audit / secret-history scan — not run (see RISK_AND_SECURITY).
+- Gitleaks-grade history scan — pattern scan clean (row 22), full scanner not run.
 - NautilusTrader beyond the synthetic spike (no crypto-instrument backtest
   on rc10 yet; core simulator is the Phase 3 engine).
-- Any profitability claim: none made; sample evidence is negative under
-  realistic costs.
+- Any profitability claim: none made; sample + live-session evidence is
+  negative under base costs.
 
 Generated JSON summaries from commands 11/13 live under
 `reports/generated/` (gitignored, local evidence).
