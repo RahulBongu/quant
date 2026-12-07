@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 — 2026-12-07 (MR sensitivity study: plateau under base, negative pessimistic)
+
+- Predeclared 3×4 sensitivity grid (entry_z × trend_tolerance) for MRv3@60m
+  on 180d/165 folds; tol=1.0 anchor reproduces MRv2 exactly.
+- 12/12 cells base-positive (+1.1k…+19.9k; plateau rule met), 12/12
+  pessimistic-negative. Robust-but-tiny gross edge; costs decide viability.
+- No candidate selected or promoted from the grid (anti-selection rule).
+
 ## 0.7.0 — 2026-12-07 (funding-rate gate hypothesis — rejected)
 
 - Regime breakdown: MR@60m base-positive every month Jun–Nov (diffuse,

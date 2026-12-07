@@ -64,6 +64,11 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   180d) + MRv4 (MRv3 + funding-sign entry gate, predeclared pass bar).
   Rejected: fails both criteria @60m (base +1,845 < MRv3 +13,247;
   pessimistic −12,624 < 0). Funding sign alone carries no usable edge here.
+- MR sensitivity study (2026-12-07): predeclared 3×4 grid (entry_z ×
+  trend_tolerance) @60m/180d. **12/12 cells base-positive (plateau, anchor
+  tol=1.0 reproduces MRv2 exactly), 12/12 pessimistic-negative.** Robust
+  but tiny gross edge (~+0.01–0.12%/fold) surviving only base costs —
+  costs, not parameters, are the binding constraint. No promotion.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
@@ -96,10 +101,12 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Owner decision. Tested and rejected: price-only baselines (v1–v3 filters)
-and funding-sign gating — all gross ≈ costs or worse at 180d. Remaining
-ideas: open-interest/order-book features (more plumbing), other
-instruments, multi-asset signals, or research-only posture with periodic
-longer paper sessions. Holdout (final 7d in 180d set) remains UNSPENT
-until a candidate passes predeclared gates. No Phase 7 without
-independent review; no live work without explicit authorisation.
+Owner decision. MR@60m is now characterised precisely: robust tiny gross
+edge under base costs (12/12 sensitivity cells positive), uniformly
+negative under pessimistic costs — execution cost model, not parameters,
+decides viability. Candidate next steps: (a) cross-instrument replication
+(ETH/SOL 180d) to test family-level generality; (b) maker/limit execution
+modelling (different cost structure entirely); (c) accept research-only
+posture. Holdout (final 7d of 180d set) remains UNSPENT until a candidate
+passes predeclared gates. No Phase 7 without independent review; no live
+work without explicit authorisation.

@@ -36,10 +36,10 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Research direction (owner decision): open-interest/order-book features,
-   other instruments, or accept research-only posture — 180d evidence:
-   price baselines + funding-sign gate all gross ≈ costs or worse.
-   Extended paper sessions as operational evidence meanwhile. Holdout UNSPENT.
+1. Research direction (owner decision): cross-instrument replication
+   (ETH/SOL 180d) and/or maker-execution modelling. MR@60m sensitivity:
+   12/12 cells base-positive, 12/12 pessimistic-negative — cost model is
+   the binding constraint. Holdout UNSPENT.
 2. Accumulate longer (multi-hour/overnight) paper sessions as operational
    evidence; keep rules frozen per session.
 3. Decide MLflow vs JSON tracker based on experiment volume (D-006).
