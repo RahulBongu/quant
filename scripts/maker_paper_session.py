@@ -1,9 +1,15 @@
 """Live maker paper session: resting limit orders vs the live 1m tape.
 
 Validates the maker simulator's fill assumptions against real public
-market data as it arrives. Hourly MRv3 decisions (target for the next
-hour), executed as resting limit orders on 1m bars via MakerEngine
-(MAKER_BASE scenario). Simulated fills only — no orders, no credentials.
+market data as it arrives. MRv3 decisions on the chosen timeframe
+(default 60m; target for the next bucket), executed as resting limit
+orders on 1m bars via MakerEngine (MAKER_BASE scenario). Simulated
+fills only — no orders, no credentials.
+
+Probe mode (--entry-z below the spec default): deliberately lowered
+entry threshold to generate live orders for FILL-MECHANICS measurement.
+Probe sessions are instrumentation, never strategy evidence, and are
+labelled as such in the frozen config.
 
 Phases: warmup bars (default 168h of 1m history, paginated) replay
 through the same causal path; live bars follow. Fills/stats are recorded
@@ -28,7 +34,6 @@ from quant_lab.monitoring.metrics import daily_report_text, percentiles
 from quant_lab.strategies.baselines import mean_reversion_v3_targets, v3_specs
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET_MINUTES = 60
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -36,6 +41,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--hours", type=float, default=12.0)
     parser.add_argument("--poll-seconds", type=float, default=60.0)
     parser.add_argument("--instrument", default="BTCUSDT")
+    parser.add_argument("--decision-minutes", type=int, default=60, choices=[5, 15, 60])
+    parser.add_argument("--entry-z", type=float, default=None,
+                        help="override MR entry_z (probe mode when set)")
     parser.add_argument("--warmup-hours", type=int, default=168)
     parser.add_argument("--max-idle-polls", type=int, default=5)
     parser.add_argument("--out-dir", type=Path, default=None)
@@ -62,12 +70,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     source = PollingBarSource(config=feed_config)
     spec = v3_specs()["mean_reversion_v3"]
+    dec_minutes = args.decision_minutes
+    target_kwargs = {"entry_z": args.entry_z} if args.entry_z is not None else {}
+    effective_params = {**spec.params, **target_kwargs}
+    is_probe = args.entry_z is not None
     config = {
         "mode": "PAPER-MAKER (simulated limit fills; public data; no live orders)",
+        "session_kind": (
+            "fill-probe (lowered entry threshold; instrumentation only, "
+            "not strategy evidence)"
+            if is_probe
+            else "candidate"
+        ),
         "created_at": datetime.now(UTC).isoformat(),
         "rules_frozen": True,
         "instrument": args.instrument,
-        "decision_timeframe_minutes": TARGET_MINUTES,
+        "decision_timeframe_minutes": dec_minutes,
         "duration_hours": args.hours,
         "warmup_hours": args.warmup_hours,
         "poll_seconds": args.poll_seconds,
@@ -75,7 +93,7 @@ def main(argv: list[str] | None = None) -> int:
             "name": spec.name,
             "version": spec.version,
             "spec_hash": spec.spec_hash,
-            "params": spec.params,
+            "params": effective_params,
         },
         "maker_scenario": {
             "name": MAKER_BASE.name,
@@ -92,7 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     engine = MakerEngine(costs=MAKER_BASE, instrument=args.instrument)
     events = (out_dir / "events.jsonl").open("w", encoding="utf-8")
     fills_log = (out_dir / "fills.jsonl").open("w", encoding="utf-8")
-    hourly_bars: list = []
+    decision_bars: list = []
     current_members: list = []
     current_key: int | None = None
     current_target = 0
@@ -130,19 +148,21 @@ def main(argv: list[str] | None = None) -> int:
                     "expired": engine.orders_expired,
                     "fills": len(engine.ledger.fills),
                 }
-            # Bucketizer: complete the previous hour when a new hour starts.
-            key = int(bar.ts.timestamp()) // (TARGET_MINUTES * 60)
+            # Bucketizer: complete the previous decision bucket when a new one starts.
+            key = int(bar.ts.timestamp()) // (dec_minutes * 60)
             if current_key is None:
                 current_key = key
             if key != current_key:
-                if len(current_members) == TARGET_MINUTES:
-                    bucket = aggregate_bars(current_members, 1, TARGET_MINUTES)[0]
-                    hourly_bars.append(bucket)
-                    current_target = mean_reversion_v3_targets(hourly_bars)[-1]
+                if len(current_members) == dec_minutes:
+                    bucket = aggregate_bars(current_members, 1, dec_minutes)[0]
+                    decision_bars.append(bucket)
+                    current_target = mean_reversion_v3_targets(
+                        decision_bars, **target_kwargs
+                    )[-1]
                     events.write(
                         json.dumps(
                             {
-                                "type": "hourly_decision",
+                                "type": "decision",
                                 "ts": bucket.ts.isoformat(),
                                 "close": str(bucket.close),
                                 "target": current_target,
@@ -186,7 +206,7 @@ def main(argv: list[str] | None = None) -> int:
             "stopped_on_fault": stopped_on_fault,
             "fault": fault_msg or None,
             "bars_received_1m": received,
-            "hourly_buckets_completed": len(hourly_bars),
+            "decision_buckets_completed": len(decision_bars),
             "polls": max(0, len(source.poll_latencies) - 1),
             "feed_latency_s": latency,
             "feed_incidents": source.incidents,
@@ -219,7 +239,7 @@ def main(argv: list[str] | None = None) -> int:
                 {
                     "mode": config["mode"],
                     "bars_1m": received,
-                    "hourly_buckets": len(hourly_bars),
+                    "decision_buckets": len(decision_bars),
                     "polls": summary["polls"],
                     "orders_posted": result.orders_posted,
                     "orders_expired": result.orders_expired,
