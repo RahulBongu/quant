@@ -121,8 +121,11 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   Coinbase BTC-USD 1h window [2025-06-01, 2026-06-01] downloaded +
   validated (8,761 bars, ok=true) — integrity only, **no PnL computed**;
   marker-guarded evaluator built + machinery byte-exact on development
-  region; **holdout (final 336 bars) UNSPENT**, awaiting explicit
-  "spend holdout" authorization.
+  region. **Holdout SPENT 2026-12-08** (owner authorization, marker-
+  guarded, refusal verified): base +689.22 (18 fills, meaning gates met)
+  but pessimistic −5.53 → frozen pass bar NOT met → **transfer
+  hypothesis REJECTED, no promotion** (TEST_REPORT #50, D-012). Segment
+  consumed; never retune on it.
 - Attempt #2 foundation (2026-12-08, owner-directed): forward collector
   (`scripts/attempt2_collect.py`) + frozen protocol
   (`docs/ATTEMPT2_PROTOCOL.md`). Isolated `data/attempt2/` archive
@@ -192,9 +195,9 @@ v0.17.0, candidate parked as documented negative evidence.
 **Attempt #2 setup (owner-directed, same day):** forward data collection
 running passively into the isolated attempt-#2 archive under a frozen
 protocol (`docs/ATTEMPT2_PROTOCOL.md`) — holdout reserved by rule,
-hypothesis not yet selected, nothing evaluated there. **Transfer run
-ready to spend:** A2-XFER-01 frozen, Coinbase dataset downloaded +
-validated, evaluator marker-guarded and machinery-verified — it awaits
-only the owner's explicit "spend holdout" authorization (one guarded
-invocation, then the verdict is recorded and the marker refuses repeats).
+hypothesis not yet selected, nothing evaluated there. **Transfer run spent:** A2-XFER-01 FAILED its frozen pessimistic bar
+(−5.53; TEST_REPORT #50, D-012) and is rejected; the candidate now has
+two independent dataset failures. Forward collection continues in the
+background at zero risk; any future attempt needs a new hypothesis on
+unconsumed data.
 No live trading; live remains DISABLED throughout.

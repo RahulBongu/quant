@@ -87,3 +87,21 @@ promoted; Phase 7 remains NOT READY. The spent segment is consumed
 evidence: it must never be reused for tuning or selection. Any future
 candidate requires new untouched data with a fresh holdout reserved in
 advance. `LIVE_TRADING_ENABLED` stays `False`.
+
+## D-012 Transfer-run holdout spent 2026-12-08 — A2-XFER-01 FAILS on the pessimistic bar
+Owner authorized the single-use spend of the Coinbase BTC-USD 1h holdout
+(final 336 bars, 2026-05-18T01:00Z–2026-06-01T00:00Z) for hypothesis
+A2-XFER-01 (exact MRv3 defaults + maker scenarios, frozen pre-download
+in ATTEMPT2_PROTOCOL Appendix A). Marker claimed before any PnL;
+second invocation verified refused (computed nothing). Results
+(TEST_REPORT #50): maker-base **+689.22** (18/18 filled, final equity
+100,689.22, max DD 2,339.88) — meaning gates met; maker-pessimistic
+**−5.53** (16 fills, final equity 99,994.47) — fails the predeclared
+`> 0` bar by 5.53 USDT on 100k. **Overall pass bar NOT met → transfer
+hypothesis rejected; no promotion.** Reading: on this venue/window the
+candidate's gross edge (~+963 before pessimistic haircuts) is fully
+consumed by pessimistic adverse/offset costs; combined with attempt
+#1's Binance failure, two independent datasets now reject this
+candidate. The Coinbase holdout segment is consumed — never retune on
+it. Forward Binance collection (attempt #2 main body) unaffected.
+`LIVE_TRADING_ENABLED` stays `False`.

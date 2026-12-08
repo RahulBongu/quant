@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.20.0 — 2026-12-08 (transfer-run holdout spent: A2-XFER-01 FAILS)
+
+- Single-use spend of the frozen Coinbase BTC-USD 1h holdout (final
+  336 bars; marker claimed before PnL; refusal verified):
+  maker-base **+689.22** (18 fills, meaning gates met) /
+  maker-pessimistic **−5.53** → frozen pass bar **NOT met**.
+- Transfer hypothesis rejected; no promotion (D-012). Second
+  independent dataset rejecting the MRv3-maker candidate.
+- Holdout consumed; never retune on the spent segment. Forward
+  Binance collection unaffected. Live/mainnet DISABLED.
+
 ## 0.19.0 — 2026-12-08 (attempt-#2 transfer run implemented; holdout UNSPENT)
 
 - Owner-authorized (no-wait directive): external-venue transfer test on

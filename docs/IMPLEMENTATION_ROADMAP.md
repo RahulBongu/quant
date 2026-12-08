@@ -54,8 +54,9 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
    **Transfer run (owner no-wait directive, same day):** hypothesis
    A2-XFER-01 frozen pre-download on untouched Coinbase BTC-USD 1h
    history; dataset downloaded+validated; evaluator marker-guarded +
-   byte-exact. Holdout (final 336 bars) UNSPENT — spend awaits explicit
-   owner authorization (ATTEMPT2_PROTOCOL Appendix A).
+   byte-exact. Holdout SPENT 2026-12-08: base +689.22 but pessimistic
+   −5.53 → frozen pass bar NOT met; transfer rejected, no promotion
+   (TEST_REPORT #50, D-012). Segment consumed.
 3. Accumulate longer paper sessions as operational evidence; keep rules
    frozen per session.
 4. Decide MLflow vs JSON tracker based on experiment volume (D-006).
