@@ -109,8 +109,13 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   **No testnet credentials used and no orders placed yet** — awaiting owner
   keys for `--check` and a real venue session. Mainnet remains impossible.
 - Fill-probe (2026-12-08): 2h paper session at 15m decisions, entry_z=1.0
-  (labelled instrumentation, not strategy evidence) started 14:20Z to
-  measure live fill mechanics in a shorter window; result recorded when done.
+  (labelled instrumentation, not strategy evidence) COMPLETED clean (exit 0,
+  120/120 polls, 0 incidents): 8 live decisions, 1 order posted+filled
+  (BUY 1.0 @ 46,989.37 simulated), position open at end, 0 live exits.
+- Spot Testnet probe #1: aborted ~2 min into live phase by an operator
+  shell-timeout error; its single order had venue-FILLED before the kill
+  (verified clean: 0 open orders). Probe #2 relaunched 15:03Z with correct
+  window (5m decisions, entry_z=1.0, 2h live); result pending at ~17:06Z.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-010.
 
 ## Tests

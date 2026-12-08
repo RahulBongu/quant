@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0 — 2026-12-08 (paper fill-probe completed; testnet probe #1 abort recorded)
+
+- 2h paper fill-probe @15m/entry_z=1.0 completed clean (120/120 polls):
+  1 live simulated fill, position open at end, 0 live exits.
+- Testnet probe #1 aborted by operator timeout (recorded honestly);
+  its single order venue-filled before the kill. Probe #2 running.
+- No code changes to strategy/risk; live/mainnet DISABLED.
+
 ## 0.14.0 — 2026-12-08 (optional Spot Testnet fill-mechanics path)
 
 - New `execution/binance_testnet.py`: HMAC-signed REST, hard testnet host
