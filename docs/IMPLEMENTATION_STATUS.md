@@ -86,6 +86,9 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   queue caps to 0.05% of volume, fee +5bp); combined-worst stacked
   extremes break it (−5,416). Streaming MakerEngine extracted from batch
   simulator with bit-identical totals.
+- Maker paper 2h attempt (2026-12-07): aborted by owner after ~33 min
+  live (1 flat decision, 0 live fills; warmup replay 4 fills). Relaunched
+  at owner request to complete the live-fill validation.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
