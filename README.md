@@ -4,9 +4,11 @@ Local-first, risk-controlled quantitative crypto **research and paper-trading**
 platform, built phase-gated from the supplied *Autonomous Quant Trading System
 Build Playbook* (7 Dec 2026, v1.0) and its four flowcharts.
 
-**Live trading is disabled.** There is no live order path, no exchange
-credentials are needed or stored, and `quant_lab.LIVE_TRADING_ENABLED` is
-`False`. Nothing here is a claim of profitability or HFT capability.
+**Live trading is disabled.** There is no mainnet order path and no mainnet
+credentials; `quant_lab.LIVE_TRADING_ENABLED` is `False`. An optional
+**Spot Testnet** adapter (fake funds, `testnet.binance.vision` only) exists
+solely to measure fill mechanics; it cannot reach a real-money venue.
+Nothing here is a claim of profitability or HFT capability.
 
 ## Environment (verified 2026-12-06)
 
@@ -47,11 +49,29 @@ PYTHONPATH=src .venv/bin/python scripts/paper_session.py --minutes 45 --poll-sec
                                                              # live public feed, PAPER fills only
 PYTHONPATH=src .venv/bin/python scripts/fetch_binance_history.py --days 30   # paginated history -> data/
 PYTHONPATH=src .venv/bin/python scripts/walk_forward.py      # rolling-origin eval, holdout unspent
+PYTHONPATH=src .venv/bin/python scripts/maker_testnet_session.py --check
+                                                             # optional Spot Testnet setup check (fake funds)
 ```
 
-Current verified state: **100 tests pass in WSL** (97 pass + 3 skip on native
+Current verified state: **117 tests pass in WSL** (114 pass + 3 skip on native
 Windows Python, where Nautilus/Parquet are absent). Phase gates, honest
 limitations, and next steps: `docs/IMPLEMENTATION_STATUS.md`.
+
+## Spot Testnet probe (optional; fake funds only)
+
+Fill mechanics cannot be proven by candle simulation. If you want venue
+truth, create a free **Spot Testnet** key at
+<https://testnet.binance.vision> (GitHub login), put only these two names in
+your local `.env` (never mainnet keys), then:
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/maker_testnet_session.py --check
+PYTHONPATH=src .venv/bin/python scripts/maker_testnet_session.py --execute --hours 2
+```
+
+The session is dry-run by default, applies the risk gateway, places at most
+one resting limit order, cancels on exit, and refuses any non-testnet host.
+Testnet fills are instrumentation evidence, not strategy/PnL evidence.
 
 ## Layout
 

@@ -30,9 +30,9 @@ flowchart TB
 | `backtest` | Cost presets, next-bar simulator, chronological splits, holdout guard | shuffle time, evaluate holdout twice |
 | `portfolio` | Average-cost ledger, realized/unrealized P&L, funding, drawdown | net across instruments silently |
 | `risk` | Single fail-closed gateway for all strategies | be bypassed by research/AI code |
-| `execution` | Order states, idempotent IDs, bounded retries, reconciliation, snapshot recovery | blind-retry UNKNOWN |
+| `execution` | Order states, idempotent IDs, bounded retries, reconciliation, snapshot recovery; optional Spot Testnet-only order path (host-allowlisted, fake funds) | blind-retry UNKNOWN; touch mainnet |
 | `research` | Registry, gates (max PAPER_APPROVED), failure taxonomy | promote to live (raises) |
-| `monitoring` | Latency, alert dedup, paper runtime (replay + live), fault injection, daily report | place real orders (none exist) |
+| `monitoring` | Latency, alert dedup, paper runtime (replay + live), fault injection, daily report | place mainnet/live orders (no such adapter) |
 | `workflows` | Reserved; LangGraph deferred per D-006 | — |
 
 ## Key contracts
@@ -53,3 +53,11 @@ flowchart TB
   `FeedIntegrityError` — the runtime stops new risk rather than trading on
   uncertain state. `scripts/paper_session.py` freezes the run config first
   and always writes events, incident log, daily report and result JSON.
+- **Testnet execution (instrumentation only):** `scripts/maker_testnet_session.py`
+  uses the same MRv3 decisions/feed but posts resting limits on Binance Spot
+  Testnet (`--execute`, fake funds) via `execution/binance_testnet.py`.
+  Fills are read back from the venue (`executedQty`), never simulated; the
+  runner keeps one order, expires/cancels it, and fails closed on uncertain
+  state. The client's host allowlist makes a mainnet request impossible.
+  Testnet prices/liquidity differ from mainnet, so results are fill-mechanics
+  evidence, not PnL/strategy evidence.

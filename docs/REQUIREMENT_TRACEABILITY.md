@@ -52,10 +52,11 @@ flowcharts in `quant_trading_flowcharts_source.zip` (PNG+DOT inspected);
 | REQ-22 | Latency p50/p95/p99 recorded (PB p.6) | `monitoring/metrics.py` | exact percentile test | PASS |
 | REQ-23 | Daily report + incident log even with no trades (PB §7) | PaperReport + daily_report_text; session artifacts | 45-min session daily_report.txt + incident_log.txt written | PASS |
 | REQ-24 | Predeclared promotion gates; no post-hoc changes (FC-02, PB §4) | `GateCriteria` + pure `evaluate_gates` | gate tests; D-009 no candidate passes | PASS (mechanism); promotion NOT READY |
-| REQ-25 | Live disabled by default; separate authorisation (PB §4 P8) | `LIVE_TRADING_ENABLED=False`; no live adapter exists | smoke test | PASS (by non-implementation) |
+| REQ-25 | Live disabled by default; separate authorisation (PB §4 P8) | `LIVE_TRADING_ENABLED=False`; no mainnet adapter/path; testnet adapter host-allowlisted | smoke test; host-allowlist tests; testnet session not yet run | PASS (mainnet non-implementation) |
 | REQ-26 | Docs set maintained in-repo (MI §8) | docs/*.md + reports/phase-0.md | this file set | PASS |
 | REQ-27 | No secrets/datasets tracked (PB §5) | .gitignore verified via git status | TEST_REPORT | PASS |
 | REQ-28 | No Rakazo/Agenta unless required (MI §4, PB p.14 later-only) | not introduced | pyproject/lock inspection | PASS |
+| REQ-29 | Fill-mechanics evidence without live trading (owner instruction 2026-12-08) | `execution/binance_testnet.py`, `execution/testnet_maker.py`, `scripts/maker_testnet_session.py` — testnet only, env creds, risk gateway, cleanup | `tests/test_binance_testnet.py` (17 tests) | IMPLEMENTED; session PENDING owner keys |
 
 ## Conflicts recorded
 

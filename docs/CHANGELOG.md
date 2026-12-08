@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.0 — 2026-12-08 (optional Spot Testnet fill-mechanics path)
+
+- New `execution/binance_testnet.py`: HMAC-signed REST, hard testnet host
+  allowlist (mainnet unreachable), scoped env/.env credentials, secret
+  redaction, symbol-filter quantization.
+- New `execution/testnet_maker.py`: venue-truth resting-order lifecycle —
+  fills read from `executedQty`, expiry, duplicate-ID adoption, lost-order
+  guard; no simulated fills.
+- New `scripts/maker_testnet_session.py`: `--check` setup validation,
+  dry-run default, explicit `--execute` (testnet only), risk gateway on
+  every order, stale-order block, cancel on exit/SIGTERM.
+- 17 offline tests added; full WSL suite 117 passed, Ruff clean.
+- Docs: D-010, risk/security, architecture, traceability updated.
+- No testnet orders placed yet (owner keys pending); live/mainnet DISABLED.
+
 ## 0.13.0 — 2026-12-08 (maker @15m: pessimistic fails; 60m stands)
 
 - maker_eval generalized to decision timeframe (--decision-minutes).

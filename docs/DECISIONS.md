@@ -60,3 +60,16 @@ On the verified 500-bar sample all three baselines lose money under base
 costs (see TEST_REPORT). No promotion gate is met for any candidate.
 Baseline parameters are the playbook-style defaults, never tuned on the
 holdout sampled here.
+
+## D-010 Spot Testnet fill-mechanics instrumentation (fake funds)
+Owner-approved bounded exception for the remaining evidence gap: orders may
+be submitted to **Binance Spot Testnet only** (`testnet.binance.vision`,
+fake funds) to observe real resting-order/queue behaviour. Hard guards:
+the client rejects every non-testnet host before building a request, keys
+come from environment or a locally scoped `.env` load (never logged, never
+committed), dry-run is the default, `--execute` is explicit, the risk
+gateway gates every order, and cleanup cancels on exit. Testnet fills are
+venue truth but testnet liquidity/price basis differs from mainnet: this is
+fill-mechanics evidence only, not strategy/PnL evidence, never a promotion
+input, and it does not create a mainnet path. `LIVE_TRADING_ENABLED` stays
+`False`; Phase 8 remains disabled.

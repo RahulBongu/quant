@@ -1,6 +1,7 @@
-# Implementation status (updated 2026-12-07, Phase 6 live session)
+# Implementation status (updated 2026-12-08, Phase 6 + maker/testnet instrumentation)
 
-**Live trading: DISABLED** (`LIVE_TRADING_ENABLED=False`, no live adapter exists).
+**Live trading: DISABLED** (`LIVE_TRADING_ENABLED=False`, no mainnet adapter;
+optional Spot Testnet instrumentation only, fake funds).
 
 ## Current phase
 
@@ -98,11 +99,23 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 - Maker @15m decisions (2026-12-08): base-positive all instruments but
   pessimistic FAILS on BTC (−3,653) and ETH (−59) — denser decisions scale
   adverse costs. 60m remains the candidate config; 15m not justified live.
-- Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
+- Spot Testnet execution path (2026-12-08): optional fill-mechanics
+  instrumentation (`execution/binance_testnet.py`, `execution/testnet_maker.py`,
+  `scripts/maker_testnet_session.py`). Testnet host allowlist only, keys from
+  env/scoped `.env` (never logged), dry-run default, `--execute` explicit,
+  risk gateway on every order, one resting order, expiry + exit cleanup.
+  17 offline tests (signing, host guard, redaction, filters, fill/expiry/
+  lost-order state machine); dry-run and missing-credential paths smoke-run.
+  **No testnet credentials used and no orders placed yet** — awaiting owner
+  keys for `--check` and a real venue session. Mainnet remains impossible.
+- Fill-probe (2026-12-08): 2h paper session at 15m decisions, entry_z=1.0
+  (labelled instrumentation, not strategy evidence) started 14:20Z to
+  measure live fill mechanics in a shorter window; result recorded when done.
+- Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-010.
 
 ## Tests
 
-WSL: **100 passed**, Ruff clean. Windows Python: 97 passed, 3 skipped.
+WSL: **117 passed**, Ruff clean. Windows Python: 114 passed, 3 skipped.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -123,6 +136,9 @@ zero-warmup slicing bug, poll-window gap false-positive).
 - NautilusTrader rc10 is pre-release; used only for the isolated spike.
 - No MLflow/LangGraph/Optuna (D-006). `pip-audit` clean and pattern-based
   secret scan clean (2026-12-07); no gitleaks-grade history scan yet.
+- Spot Testnet fills reflect testnet liquidity/price basis, not mainnet;
+  they can validate order mechanics but not strategy profitability. The
+  testnet path is unit-tested but has not yet placed an order.
 - Baselines lose under base costs on the verified sample — by design they
   are comparators, and no promotion is recommended or possible in-code.
   The 45-min live paper session also lost slightly (realized −15.12 on
@@ -130,11 +146,11 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Owner decision. Maker MR@60m survives every individual historical stress
-(breakeven ≈15bps adverse; queue caps to 0.05% volume still positive);
-stacked extremes break it. Live machinery proven (clean 2h session) but
-**no live fills have occurred yet** — fill validation needs triggered
-entries (longer window or lower timeframe decisions) or venue paper
-orders. Only after live fill evidence: consider spending untouched
-holdouts under predeclared gates + independent review (Phase 7). No live
-trading without explicit authorisation; live remains DISABLED throughout.
+Fastest path to fill evidence now: create a free Binance **Spot Testnet**
+key (fake funds), put the two names in local `.env`, run
+`maker_testnet_session.py --check`, then `--execute --hours 2`. This
+measures venue fill mechanics without a mainnet path. The 2h paper
+fill-probe (15m, entry_z=1.0) also continues in parallel as instrumentation.
+Only after fill evidence: consider spending untouched holdouts under
+predeclared gates + independent review (Phase 7). No live trading without
+explicit authorisation; live remains DISABLED throughout.
