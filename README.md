@@ -51,6 +51,9 @@ PYTHONPATH=src .venv/bin/python scripts/fetch_binance_history.py --days 30   # p
 PYTHONPATH=src .venv/bin/python scripts/walk_forward.py      # rolling-origin eval, holdout unspent
 PYTHONPATH=src .venv/bin/python scripts/maker_testnet_session.py --check
                                                              # optional Spot Testnet setup check (fake funds)
+PYTHONPATH=src .venv/bin/python scripts/ml_collect.py        # ML-H01 frozen-window download (integrity only)
+PYTHONPATH=src .venv/bin/python scripts/ml_recursive_eval.py --dev
+                                                             # recursive ML walk-forward (pre-holdout region only)
 ```
 
 Current verified state: **117 tests pass in WSL** (114 pass + 3 skip on native

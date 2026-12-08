@@ -57,8 +57,19 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
    byte-exact. Holdout SPENT 2026-12-08: base +689.22 but pessimistic
    −5.53 → frozen pass bar NOT met; transfer rejected, no promotion
    (TEST_REPORT #50, D-012). Segment consumed.
-3. Accumulate longer paper sessions as operational evidence; keep rules
+3. **Recursive ML run ML-H01 (owner-directed, 2026-12-08):** frozen
+   pre-download (ATTEMPT2_PROTOCOL Appendix B, D-013) — HistGradientBoosting
+   direction classifier on Coinbase BTC-USD 1h, expanding-window weekly
+   refits, embargoed labels. Collector + causal features + recursive
+   engine + marker-guarded evaluator built and tested; frozen window
+   downloaded+validated (1,052,640 1m bars, ok=true). **Development
+   walk-forward FAILED** (base −61,911 / pessimistic −237,334 over 51
+   refits) — no promotion; one-shot holdout (final 336 bars) remains
+   UNSPENT and would only be spent on explicit owner authorization
+   (expected to confirm the dev verdict).
+   Forward Binance collection continues in parallel.
+4. Accumulate longer paper sessions as operational evidence; keep rules
    frozen per session.
-4. Decide MLflow vs JSON tracker based on experiment volume (D-006).
+5. Decide MLflow vs JSON tracker based on experiment volume (D-006).
    (Done 2026-12-07: pip-audit clean; pattern secret scan clean;
    30d paginated dataset + walk-forward completed.)

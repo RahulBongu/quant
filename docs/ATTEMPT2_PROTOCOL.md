@@ -170,6 +170,96 @@ candidate (specificity), evaluated on history nobody inspected.
 - Forward Binance collection (main body above) continues in parallel
   and is unaffected; its protocol remains fully in force.
 
+## Appendix B — Recursive ML learning run (owner-authorized 2026-12-08)
+
+Owner directive: build a system that sees historical data, learns
+causal patterns, and recursively retrains on newer data as it arrives.
+This appendix **supersedes Appendix A for future work** (Appendix A
+remains the historical record of the spent transfer run). The frozen
+ML hypothesis below is recorded **before any new historical outcomes
+are downloaded or inspected for this run**.
+
+### Frozen hypothesis ML-H01
+
+- **ID:** `ML-H01` — `recursive_hist_gradient_boosting_direction@1h`
+  (scikit-learn `HistGradientBoostingClassifier`).
+- **Rationale (causal, pre-stated):** conditional crypto short-horizon
+  direction may contain learnable nonlinear interactions (momentum,
+  mean-reversion, volatility, volume and time-of-day context) that
+  fixed rules miss. The model is trained only on information available
+  at each decision bar and retrained recursively (expanding window)
+  so every prediction is out-of-sample relative to its training fold.
+- **Universe:** Coinbase BTC-USD 1m candles only (single instrument,
+  user-selected). One-minute bars are aggregated causally to complete
+  UTC-aligned 1h bars.
+- **Frozen window:** `[2024-01-01T00:00Z, 2026-01-01T00:00Z)` =
+  17,544 hourly bars (731 days; 2024 is a leap year). This window is
+  chosen by calendar before download; no endpoint has been inspected
+  for this ML run. (Constant corrected post-download from an initial
+  arithmetic slip — 17,520 — after validation proved 17,544 complete
+  bars with zero gaps; window dates unchanged.)
+- **Holdout:** final **336 hourly bars** (14 days), reserved by
+  position before any model fitting. Development region = preceding
+  bars. No ML feature, threshold, parameter, or model selection may
+  use holdout bars.
+- **Features (causal; computed from bars ≤ decision bar only):**
+  lagged log returns over 1/3/6/12/24/72/168 bars; rolling volatility
+  over 24/72/168 bars; rolling mean-reversion z-scores over 20/100
+  bars; EMA trend gaps over 12/26/50 bars; volume z-scores over
+  24/168 bars; range and body ratios; hour-of-day and day-of-week
+  cyclic encodings. No future values, no centered windows.
+- **Label:** `1` iff next-bar return `log(close[t+1]/close[t]) > 0`,
+  else `0`. The final bar of any evaluation segment has no usable
+  label and is excluded from training metrics.
+- **Model (exact, frozen):**
+  `HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05,
+  max_leaf_nodes=31, min_samples_leaf=50, l2_regularization=0.1,
+  random_state=42)`. No tuning grid for ML-H01.
+- **Recursive protocol:** expanding-window walk-forward. Initial
+  training uses the first 8,760 hourly bars; then retrain every
+  168 bars on all prior labeled data (embargo = label horizon, 1 bar)
+  and predict the next 168 bars. Each fold's predictions are strictly
+  out-of-sample. Probability calibration/threshold frozen at
+  `p(up) ≥ 0.60 → long`, `p(up) ≤ 0.40 → short`, otherwise flat.
+- **Execution/backtest:** targets from fold predictions are fed to the
+  existing taker simulator (`simulate`, next-bar-open contract) under
+  optimistic/base/pessimistic presets. Base-quantity contract matches
+  prior experiments (1 unit target). This is simulation evidence only.
+- **Primary pass bar (development + holdout discipline):** recursive
+  walk-forward must be reported in full; promotion requires the
+  **separate one-shot holdout spend** below, with:
+  base AND pessimistic realized PnL > 0, ≥30 fills under base,
+  final equity > 100,000, and no fold-training leakage (tests must
+  prove target causality + train-before-test index discipline).
+- **Kill criteria:** data validation failure; model import unavailable
+  in the pinned environment; look-ahead/causality test failure;
+  any gate fails. A development-region pass alone is **not** promotion.
+- **Failure definition:** any primary-pass condition fails on the
+  one-shot holdout, or leakage is found. Marginal/noise-scale passes
+  still require independent review and cannot authorize live trading.
+
+### Procedure
+
+1. Download+validate the frozen 1m window ONLY (collector:
+   `scripts/ml_collect.py`; write-once raw pages; normalized 1m
+   CSV/Parquet + manifest+SHA-256; no aggregation at download).
+   Integrity checks only at download; causal complete-1h aggregation
+   occurs later in the evaluator.
+2. Implement causal features/labels + recursive learner + simulator
+   bridge (`src/quant_lab/ml/`, `scripts/ml_recursive_eval.py`) with
+   offline tests proving: feature causality (prefix invariance),
+   label horizon/embargo, fold index discipline (train indices always
+   < test indices), and no-holdout access in development mode.
+3. Run development walk-forward on the pre-holdout region only;
+   record experiment in the JSON registry (failures retained).
+4. Commit implementation + tests + this freeze; run full suite green.
+5. Owner explicitly authorizes the one-shot holdout spend.
+6. Single invocation (`--spend-holdout`, marker claimed BEFORE PnL);
+   verify refusal on second invocation; record verdict.
+- Forward Binance collection (main body above) continues in parallel
+  and remains governed by its own rules; ML-H01 holdout bars are
+  disjoint from it.
+
 ## Current state at freeze
 
 - Archive seeded 2026-12-08T17:43Z; heads advancing via forward

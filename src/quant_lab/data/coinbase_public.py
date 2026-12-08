@@ -21,6 +21,7 @@ from quant_lab.data.models import Bar
 
 CANDLES_URL = "https://api.exchange.coinbase.com/products/{product}/candles"
 GRANULARITY_1H = 3600
+GRANULARITY_1M = 60
 
 
 def parse_coinbase_candles(

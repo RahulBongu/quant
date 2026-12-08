@@ -44,6 +44,15 @@ not exist.
   `promote_to_live` raises unconditionally. Diagnosis module can only
   propose single-change hypotheses. No code path lets AI/research mutate
   RiskConfig.
+- **ML containment (ML-H01)**: `src/quant_lab/ml/` imports assert
+  `LIVE_TRADING_ENABLED is False`; models emit simulation targets only
+  and have no order path. Training uses expanding-window folds only
+  (train indices strictly before test indices minus a 1-bar label
+  embargo; enforced by `fold_bounds` + tests, incl. feature
+  prefix-invariance). The holdout spend is marker-guarded and claimed
+  before any fit; `--dev` never touches holdout bars. sklearn is
+  pinned (1.9.0) in pyproject + lockfile; no model artifact is
+  committed (data/models are local-only, gitignored).
 - **Secrets hygiene**: `.env.example` has names only; `.gitignore` excludes
   `.env*`, `.venv/`, `data/raw/`, `data/processed/`, generated reports;
   verified with `git status --ignored` (see TEST_REPORT). Optional testnet

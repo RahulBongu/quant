@@ -126,6 +126,19 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   but pessimistic −5.53 → frozen pass bar NOT met → **transfer
   hypothesis REJECTED, no promotion** (TEST_REPORT #50, D-012). Segment
   consumed; never retune on it.
+- Recursive ML run ML-H01 (2026-12-08, owner-directed): hypothesis frozen
+  pre-download (ATTEMPT2_PROTOCOL Appendix B, D-013) — HistGradientBoosting
+  direction classifier @1h on Coinbase BTC-USD, causal features +
+  expanding-window weekly refits with embargoed labels. Package
+  `src/quant_lab/ml/` + `scripts/ml_collect.py` +
+  `scripts/ml_recursive_eval.py` built; 11 offline tests (causality
+  prefix-invariance, embargo/fold discipline, gates, marker, full
+  synthetic `run_dev` pipeline); sklearn 1.9.0 pinned. Frozen window
+  downloaded+validated (1,052,640 1m bars, ok=true). **Development
+  walk-forward FAILED decisively** (51 refits): optimistic +6,353 /
+  base −61,911 / pessimistic −237,334 (948 fills) — turnover costs swamp
+  any directional edge. Experiment recorded; **holdout (final 336 bars)
+  UNSPENT** (marker absent); no promotion possible.
 - Attempt #2 foundation (2026-12-08, owner-directed): forward collector
   (`scripts/attempt2_collect.py`) + frozen protocol
   (`docs/ATTEMPT2_PROTOCOL.md`). Isolated `data/attempt2/` archive
@@ -152,9 +165,9 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 
 ## Tests
 
-WSL: **135 passed**, Ruff clean. Windows Python (`py -3`): **126 passed,
-3 skipped** (Nautilus/Parquet-dependent; full Windows suite verified
-2026-12-08: 132 passed, 3 skipped).
+WSL: **146 passed**, Ruff clean. Windows Python (`py -3`): **132 passed,
+3 skipped** (Nautilus/Parquet-dependent; sklearn tests skip-clean where
+absent — ML suite verified green on WSL).
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.21.0 — 2026-12-08 (recursive ML learner built; ML-H01 holdout unspent)
+
+- Owner-directed new system: **recursive learning** from historical
+  data. Hypothesis **ML-H01** frozen in ATTEMPT2_PROTOCOL Appendix B
+  *before* any new outcomes were fetched (HistGradientBoosting
+  direction classifier @1h, BTC-USD only, expanding-window weekly
+  refits with embargoed labels; D-013).
+- New package `src/quant_lab/ml/` (causal features proven by
+  prefix-invariance; next-bar labels; frozen model params; recursive
+  engine with train-before-test discipline) + `scripts/ml_collect.py`
+  (frozen Coinbase 1m window [2024-01-01, 2026-01-01), write-once
+  pages) + `scripts/ml_recursive_eval.py` (metadata default, `--dev`
+  walk-forward on pre-holdout region only, marker-guarded one-shot
+  `--spend-holdout`).
+- scikit-learn 1.9.0 (+scipy/joblib/narwhals/cloudpickle/threadpoolctl)
+  pinned in pyproject + lockfile (D-006 scoped deviation, D-013).
+- 11 new offline tests (features causality, labels, embargo/fold
+  discipline, gates, marker single-use, spec freeze, model E2E, full
+  synthetic `run_dev` pipeline).
+- Frozen window downloaded+validated (1,052,640 1m bars, ok=true;
+  17,544h). **Development walk-forward FAILED**: optimistic +6,353 /
+  base −61,911 / pessimistic −237,334 (948 fills, 51 refits) — recorded
+  in registry; no promotion.
+- **Holdout (final 336 hourly bars) UNSPENT** — spend requires explicit
+  owner authorization; expected to confirm the dev verdict.
+- Live/mainnet DISABLED (unchanged); ML module asserts the gate.
+
 ## 0.20.0 — 2026-12-08 (transfer-run holdout spent: A2-XFER-01 FAILS)
 
 - Single-use spend of the frozen Coinbase BTC-USD 1h holdout (final

@@ -105,3 +105,17 @@ consumed by pessimistic adverse/offset costs; combined with attempt
 candidate. The Coinbase holdout segment is consumed — never retune on
 it. Forward Binance collection (attempt #2 main body) unaffected.
 `LIVE_TRADING_ENABLED` stays `False`.
+
+## D-013 Recursive ML learning run (ML-H01) — owner-directed 2026-12-08
+Owner requested a system that learns from historical internet data and
+recursively retrains as newer data arrives. Approved as a research-only
+experiment under the same evidence discipline: hypothesis ML-H01
+(HistGradientBoosting direction classifier @1h, BTC-USD only, frozen
+window/holdout in ATTEMPT2_PROTOCOL Appendix B) is recorded before any
+new historical outcomes are inspected. Recursive = expanding-window
+walk-forward retraining with embargoed labels; every prediction is
+out-of-sample for its fold. scikit-learn becomes a pinned ML dependency
+(deviation from D-006 deferred tooling is justified by this explicit
+owner request and bounded to this experiment). No live path is created;
+Phase 7 promotion still requires the one-shot holdout pass plus
+independent review. `LIVE_TRADING_ENABLED` stays `False`.

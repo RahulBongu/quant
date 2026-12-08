@@ -10,6 +10,7 @@ data/raw/
 data/processed/
 data/attempt2/
 data/attempt2-xfer/
+data/ml-h01/
 reports/generated/
 *.db
 *.log
