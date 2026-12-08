@@ -135,8 +135,8 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 
 ## Tests
 
-WSL: **123 passed**, Ruff clean. Windows Python: 114 passed, 3 skipped
-(holdout-spend tests are WSL-verified; Windows count predates them).
+WSL: **123 passed**, Ruff clean. Windows Python (`py -3`): **120 passed,
+3 skipped** (Nautilus/Parquet-dependent), verified at close-out.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -171,7 +171,10 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 Holdout verdict is in: the maker candidate FAILS untouched data (BTC-led;
 TEST_REPORT #46, D-011) and is not promoted. Holdouts are consumed — do not
-retune on the spent segment. Owner options from here: (a) park the
+retune on the spent segment. **Close-out completed 2026-12-08** (owner
+choice): lessons recorded (`docs/LESSONS_LEARNED.md`), release tagged
+v0.17.0, candidate parked as documented negative evidence. Remaining owner
+options, unchanged: (a) park the
 candidate as documented negative evidence and stop; (b) collect a NEW
 untouched dataset (fresh holdout reserved in advance) only for a genuinely
 new predeclared hypothesis — spent data never reused for selection;

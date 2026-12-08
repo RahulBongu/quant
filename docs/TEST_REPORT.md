@@ -55,6 +55,8 @@ nautilus_trader 2.0.0rc10 (`requirements.lock.txt`).
 
 | 46 | **Maker holdout spend (single-use)** (`maker_eval.py --spend-holdout`, 2026-12-08T17:35:49Z, artifact `maker-holdout-20261208T173549Z.json`) | Owner-authorized consumption of the final-7d holdouts at the 60m candidate config. Marker claimed BEFORE any PnL computed; segment mechanics validated byte-exact against known pre-holdout folds first (48/48 fields, all instruments); second invocation verified refused (computed nothing, no duplicate artifact). Fresh-100k segment, folds-identical causality. **BTC FAIL**: base −1,664.07 / pessimistic −2,060.85 (optimistic −1,430.16; base final equity 98,331.70; max DD 7,696.58; 15 base fills / 14 posted). **ETH nominal pass**: base +33.76 / pessimistic +33.26 (+0.03% on 100k, 6 fills — noise scale). **SOL FAIL**: base −2.12 / pessimistic −2.14 (6 fills). **Overall predeclared pass bar NOT met** (per-instrument AND; small-n single-segment caveat recorded, bar applied as predeclared). **No promotion** — the in-sample maker edge did not replicate on untouched data (BTC-led failure). Holdout CONSUMED: this segment must never be reused for tuning/selection; future candidates require fresh data with a fresh pre-reserved holdout |
 
+| 47 | Close-out verification for v0.17.0 (2026-12-08) | WSL `run_checks.sh`: **123 passed**, Ruff clean. Windows (`py -3`, PYTHONPATH=src): **120 passed, 3 skipped** (Nautilus/Parquet-dependent). Secret scan clean (worktree + history; detector re-verified on planted probe, row 45 notes). `docs/LESSONS_LEARNED.md` added; release tagged v0.17.0. No strategy/risk code changed in close-out |
+
 ## Coverage map (MI §7)
 
 Data integrity ✓ · look-ahead (truncation invariance) ✓ · fees/funding/P&L/

@@ -11,6 +11,10 @@
   Overall predeclared pass bar NOT met.
 - No promotion (Phase 7 NOT READY). Holdout consumed; second invocation
   verified refused (computed nothing). Never retune on the spent segment.
+- Close-out: `docs/LESSONS_LEARNED.md` added; final verification
+  (WSL 123 passed, Windows 120 passed/3 skipped, Ruff + secret scan
+  clean); release tagged v0.17.0. Candidate parked as documented
+  negative evidence (D-011).
 - Live/mainnet DISABLED (unchanged).
 
 ## 0.16.0 — 2026-12-08 (Spot Testnet probe #2 completed clean)
