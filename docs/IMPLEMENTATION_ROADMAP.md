@@ -36,13 +36,16 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 
 ## Next concrete steps
 
-1. Fill evidence: owner creates optional Binance Spot Testnet keys (fake
-   funds), runs `maker_testnet_session.py --check` then `--execute --hours 2`
-   for venue fill mechanics. The 2h paper fill-probe (15m, entry_z=1.0)
-   runs in parallel as instrumentation. Mainnet remains impossible.
-2. After fill evidence: decide whether to spend untouched final-7d holdouts
-   under predeclared maker gates + independent review. Maker MR@60m survives
-   individual stresses; holdouts UNSPENT.
+1. Fill evidence (done at probe scale, 2026-12-08): Spot Testnet `--check`
+   passed with owner-supplied fake-funds keys; paper fill-probe completed
+   (1 live simulated fill); testnet probes #1/#2 placed 3 orders total, all
+   venue-filled within seconds, zero testnet commission (TEST_REPORT
+   43–45). This validates mechanics, not mainnet queue/adverse selection.
+   Mainnet remains impossible.
+2. Owner decision: park the candidate as documented-but-unproven, or spend
+   untouched final-7d holdouts once under predeclared maker gates +
+   independent review. Maker MR@60m survives individual stresses; holdouts
+   UNSPENT.
 3. Accumulate longer paper sessions as operational evidence; keep rules
    frozen per session.
 4. Decide MLflow vs JSON tracker based on experiment volume (D-006).

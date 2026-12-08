@@ -61,9 +61,12 @@ not exist.
 - Backups, disk-full behaviour, DB-unavailability drills (no DB yet by design).
 - The pinned NautilusTrader 2.0.0rc10 is a **pre-release**: it must never be
   treated as production-ready; reassess stable before any live consideration.
-- Spot Testnet order path is implemented and unit-tested but **not yet run
-  with owner-supplied keys**; testnet liquidity/price basis differs from
-  mainnet, so its fills are fill-mechanics evidence only.
+- Spot Testnet order path is implemented, unit-tested, and has been run
+  with owner-supplied fake-funds keys (probes #1/#2, 2026-12-08: 3 orders,
+  all filled within seconds, zero testnet commission). Testnet liquidity/
+  price basis differs from mainnet, so its fills are fill-mechanics
+  evidence only and do not validate mainnet queue/adverse-selection
+  assumptions.
 - Paper fills differ from live execution (playbook warning): paper success
   would not prove live safety.
 

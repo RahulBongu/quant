@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.0 — 2026-12-08 (Spot Testnet probe #2 completed clean)
+
+- Testnet probe #2 (`maker-testnet-probe2`): exit 0, cleanup_ok, 120/120
+  polls, 0 incidents; 2 orders posted and venue-FILLED (maker, 3.5–5.1s,
+  zero testnet commission), 0 canceled/expired; round trip −0.2325 USDT;
+  session position flat; 0 open orders verified post-run.
+- Mechanics validated end-to-end; mainnet queue/adverse-selection still
+  unvalidated (TEST_REPORT row 45). No promotion; holdouts UNSPENT.
+- `secret_scan.sh` tuned to credential-shaped literals (>=20-char values):
+  variable names/annotations/dummy test values were false positives.
+  Detection verified with a planted probe (flagged, then removed).
+- No strategy/risk code changes; live/mainnet DISABLED.
+
 ## 0.15.0 — 2026-12-08 (paper fill-probe completed; testnet probe #1 abort recorded)
 
 - 2h paper fill-probe @15m/entry_z=1.0 completed clean (120/120 polls):

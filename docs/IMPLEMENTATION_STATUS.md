@@ -106,16 +106,22 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   risk gateway on every order, one resting order, expiry + exit cleanup.
   17 offline tests (signing, host guard, redaction, filters, fill/expiry/
   lost-order state machine); dry-run and missing-credential paths smoke-run.
-  **No testnet credentials used and no orders placed yet** — awaiting owner
-  keys for `--check` and a real venue session. Mainnet remains impossible.
+  Owner-supplied testnet keys validated (`--check` OK, 2026-12-08); two
+  probe sessions have run (below). Mainnet remains impossible.
 - Fill-probe (2026-12-08): 2h paper session at 15m decisions, entry_z=1.0
   (labelled instrumentation, not strategy evidence) COMPLETED clean (exit 0,
   120/120 polls, 0 incidents): 8 live decisions, 1 order posted+filled
   (BUY 1.0 @ 46,989.37 simulated), position open at end, 0 live exits.
 - Spot Testnet probe #1: aborted ~2 min into live phase by an operator
   shell-timeout error; its single order had venue-FILLED before the kill
-  (verified clean: 0 open orders). Probe #2 relaunched 15:03Z with correct
-  window (5m decisions, entry_z=1.0, 2h live); result pending at ~17:06Z.
+  (verified clean: 0 open orders).
+- Spot Testnet probe #2 COMPLETED clean (2026-12-08, `maker-testnet-probe2`):
+  exit 0, cleanup_ok, 120/120 polls, 0 incidents, risk 2 approved/0 rejected.
+  2 orders posted, both venue-FILLED as maker within 3.5–5.1s (0 testnet
+  commission), 0 canceled/expired; round trip −0.2325 USDT gross; session
+  position flat at end; 0 open orders post-run. Mechanics validated
+  end-to-end; mainnet queue/adverse-selection behaviour NOT validated
+  (see TEST_REPORT row 45).
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-010.
 
 ## Tests
@@ -142,8 +148,10 @@ zero-warmup slicing bug, poll-window gap false-positive).
 - No MLflow/LangGraph/Optuna (D-006). `pip-audit` clean and pattern-based
   secret scan clean (2026-12-07); no gitleaks-grade history scan yet.
 - Spot Testnet fills reflect testnet liquidity/price basis, not mainnet;
-  they can validate order mechanics but not strategy profitability. The
-  testnet path is unit-tested but has not yet placed an order.
+  they validate order mechanics but not strategy profitability. Probe
+  sessions placed 3 orders total (probe #1: 1; probe #2: 2), all filled
+  within seconds at zero testnet commission — that says little about
+  mainnet queue priority or adverse selection.
 - Baselines lose under base costs on the verified sample — by design they
   are comparators, and no promotion is recommended or possible in-code.
   The 45-min live paper session also lost slightly (realized −15.12 on
@@ -151,11 +159,12 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Fastest path to fill evidence now: create a free Binance **Spot Testnet**
-key (fake funds), put the two names in local `.env`, run
-`maker_testnet_session.py --check`, then `--execute --hours 2`. This
-measures venue fill mechanics without a mainnet path. The 2h paper
-fill-probe (15m, entry_z=1.0) also continues in parallel as instrumentation.
-Only after fill evidence: consider spending untouched holdouts under
-predeclared gates + independent review (Phase 7). No live trading without
-explicit authorisation; live remains DISABLED throughout.
+Fill-mechanics instrumentation is done at probe scale (paper probe +
+testnet probes #1/#2; TEST_REPORT rows 43–45). Testnet fills were instant
+and commission-free, so they do not resolve mainnet queue/adverse-selection
+assumptions in the maker simulator. Next evidence decision is the owner's:
+either stop here / park the candidate as documented-but-unproven, or spend
+the untouched holdouts (final 7d per BTC/ETH/SOL, still UNSPENT) once under
+the predeclared maker gates + independent review (Phase 7). Longer paper
+sessions can accumulate in the meantime. No live trading without explicit
+authorisation; live remains DISABLED throughout.
