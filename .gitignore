@@ -9,6 +9,7 @@ mlruns/
 data/raw/
 data/processed/
 data/attempt2/
+data/attempt2-xfer/
 reports/generated/
 *.db
 *.log

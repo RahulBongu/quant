@@ -51,6 +51,11 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
    (warmup only, not untouched), holdout = final 14d by rule, ≥56d
    forward bars required, hypothesis template intentionally empty.
    Zero evaluation has occurred on attempt-#2 data.
+   **Transfer run (owner no-wait directive, same day):** hypothesis
+   A2-XFER-01 frozen pre-download on untouched Coinbase BTC-USD 1h
+   history; dataset downloaded+validated; evaluator marker-guarded +
+   byte-exact. Holdout (final 336 bars) UNSPENT — spend awaits explicit
+   owner authorization (ATTEMPT2_PROTOCOL Appendix A).
 3. Accumulate longer paper sessions as operational evidence; keep rules
    frozen per session.
 4. Decide MLflow vs JSON tracker based on experiment volume (D-006).

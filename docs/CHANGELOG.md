@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.19.0 — 2026-12-08 (attempt-#2 transfer run implemented; holdout UNSPENT)
+
+- Owner-authorized (no-wait directive): external-venue transfer test on
+  public **Coinbase BTC-USD 1h** history — venue never used in
+  attempt #1. Hypothesis **A2-XFER-01** frozen in
+  `docs/ATTEMPT2_PROTOCOL.md` Appendix A *before* any historical
+  download: exact MRv3 defaults + maker scenarios; window
+  [2025-06-01, 2026-06-01] (8,761 bars, wholly pre-attempt-#1);
+  holdout = final 336 bars; pass bar + meaning gates predeclared.
+- New `data/coinbase_public.py` (descending arrays reversed),
+  `scripts/attempt2_xfer_collect.py` (write-once pages; integrity
+  validation only, **no PnL computed**), `scripts/attempt2_xfer_eval.py`
+  (marker-guarded one-shot spend; metadata-only default mode).
+- Download verified: 8,761 bars, validation ok=true, manifest +
+  SHA-256 recorded; data gitignored. Machinery validated byte-exact
+  on the development region (24/24 fields); 6 new tests; WSL 135 passed.
+- **Holdout NOT spent.** Spend requires explicit owner authorization.
+- Live/mainnet DISABLED (unchanged).
+
 ## 0.18.0 — 2026-12-08 (attempt #2 foundation: forward collection + frozen protocol)
 
 - New `scripts/attempt2_collect.py`: isolated append-only forward

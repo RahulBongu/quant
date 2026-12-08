@@ -59,6 +59,8 @@ nautilus_trader 2.0.0rc10 (`requirements.lock.txt`).
 
 | 48 | Attempt #2 collector setup (`scripts/attempt2_collect.py`, 2026-12-08) | 6 offline tests pass on **both** WSL and Windows (append/dedupe, sealed-conflict refusal, head-window forming correction, write/load roundtrip, descriptive summary); full suites: WSL **129 passed**, Windows 126 passed / 3 skipped. Live seeded 7d warmup for BTC/ETH/SOL (10,080 bars each, validation_ok=true); forward appends verified; idempotent re-runs append 0. Found+fixed live: forming-candle head mismatch under clock skew — tolerance anchored to archive head (head−1m..head), sealed conflicts still fail loudly. **No strategy evaluation performed on attempt-#2 data** (protocol `docs/ATTEMPT2_PROTOCOL.md` frozen; holdout reserved by rule: final 14d) |
 
+| 49 | Attempt #2 transfer run — setup only (`attempt2_xfer_collect.py` + `attempt2_xfer_eval.py`, 2026-12-08) | Hypothesis A2-XFER-01 frozen in ATTEMPT2_PROTOCOL App. A **before** any historical fetch (owner no-wait directive): exact MRv3 defaults + maker scenarios on Coinbase BTC-USD 1h, window [2025-06-01, 2026-06-01] (wholly precedes attempt #1 data; venue never used for selection). Downloaded 8,761 bars; validation ok=true (0 dup/gap/invalid/outlier); manifest SHA-256 `9a36b502…`; raw pages write-once. Machinery validated byte-exact on development region slice [1000:2000] (24/24 fields incl. fees/fills) + MRv3 target causality (prefix invariance). 6 new offline tests; full suites WSL **135 passed**, Windows **132 passed / 3 skipped**. **No strategy/PnL computed on the holdout segment; holdout UNSPENT** |
+
 ## Coverage map (MI §7)
 
 Data integrity ✓ · look-ahead (truncation invariance) ✓ · fees/funding/P&L/

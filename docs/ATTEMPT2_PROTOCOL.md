@@ -102,6 +102,74 @@ best" is prohibited — one config, one gate, one spend.
 - No mainnet anything. `LIVE_TRADING_ENABLED` stays `False`.
   Testnet remains mechanics-only (D-010), never a selection input.
 
+## Appendix A — External-venue transfer run (owner-authorized 2026-12-08)
+
+Owner decision: proceed immediately rather than wait ~56d for forward
+data. This run uses **public Coinbase Exchange BTC-USD hourly candles**
+— a venue/instrument never downloaded, evaluated, or used for any
+selection in attempt #1 (Binance-only). This is a *different-evidence*
+test, not a re-run: the frozen hypothesis below is the exact attempt-#1
+candidate (specificity), evaluated on history nobody inspected.
+
+### Frozen hypothesis (recorded before any historical download)
+
+- **ID:** A2-XFER-01 `mean_reversion_v3@1h + maker execution` (v0.3.0 spec).
+- **Rationale (causal, pre-stated):** if MRv3's edge is a real
+  short-horizon mean-reversion phenomenon rather than a Binance-
+  Jun–Nov-period artifact, the identical signal+maker mechanics should
+  produce positive realized PnL on an independent venue's BTC history
+  under the same cost scenarios. Failure anywhere = transfer rejected.
+- **Signal (exact, frozen):** `mean_reversion_v3_targets` defaults —
+  lookback=20, entry_z=2.5, exit_z=0.5, regime_lookback=100,
+  trend_tolerance=0.02, on 1h bars. No parameter search, no grid.
+- **Execution:** `simulate_maker` on the SAME 1h bars (decision and
+  execution timeframe both 1h — no 1m forward-fill; Coinbase 1h is the
+  finest granularity used). Resting limits post at decision-bar close;
+  never fill on posting bar (next-bar contract); expiry `max_rest_bars=60`
+  execution bars (=60h) as in attempt #1's spec.
+- **Cost scenarios:** `MAKER_OPTIMISTIC`, `MAKER_BASE`,
+  `MAKER_PESSIMISTIC` exactly as defined in `backtest/maker.py`
+  (fee −1bp/0/0; touch-fill 1.0/0.5/0; adverse 0/2/5 bps;
+  offset 0/0/2.5 bps; funding 0/0/0.03% per 480 bars — noted: Coinbase
+  spot has no funding; the pessimistic scenario keeps it as a stress).
+- **Dataset window (frozen by calendar, chosen blind):**
+  Coinbase BTC-USD 1h candles, `[2025-06-01T00:00Z, 2026-06-01T00:00Z]`
+  inclusive = 8,761 bars (Coinbase returns both endpoints; boundary
+  behavior verified at download, validation ok). **Holdout = final
+  336 bars** `[2026-05-18T01:00Z, 2026-06-01T00:00Z]` (14d).
+  Development region = preceding 8,425 bars.
+  Rationale for pre-Jun-2026 window: entirely precedes attempt #1's
+  dataset start (2026-06-10) — zero bar overlap with anything seen.
+- **Pass bar (predeclared, unchanged):** holdout-segment
+  `realized_pnl > 0` under maker-base **AND** maker-pessimistic.
+  Plus meaning gates (any failure ⇒ FAIL regardless of sign):
+  ≥10 base-scenario fills in the holdout segment, and
+  `final_equity > 100,000` under base (guards realized-vs-mark quirk).
+- **Kill criteria:** data validation failure; <336 holdout bars
+  returned; any gate above fails; machinery reproduction check fails.
+- **Failure definition:** non-positive base or pessimistic realized
+  PnL, OR fewer than 10 base fills, OR base final_equity ≤ 100,000.
+  A pass = "transfer hypothesis survives one independent venue test"
+  — still **not** promotion (Phase 7 + independent review required,
+  and attempt #1's Binance failure stands as separate evidence).
+
+### Procedure (mirrors attempt #1 discipline)
+
+1. Download+validate the frozen window ONLY (collector:
+   `scripts/attempt2_xfer_collect.py`; descending Coinbase arrays
+   reversed; raw pages write-once; manifest+SHA-256). Integrity
+   validation only — **no strategy/PnL computation**.
+2. Build `scripts/attempt2_xfer_eval.py` (segment eval + marker-guarded
+   `--spend-holdout`, marker `reports/generated/attempt2-xfer-spent.json`,
+   claimed BEFORE any PnL). Validate machinery on the development
+   region byte-exact vs direct `simulate_maker` slices; tests green.
+3. Commit implementation + tests + this freeze; push.
+4. Owner explicitly authorizes ("spend holdout").
+5. Single invocation; verdict recorded (TEST_REPORT row, D-012,
+   CHANGELOG, STATUS). Second invocation must refuse (verified).
+- Forward Binance collection (main body above) continues in parallel
+  and is unaffected; its protocol remains fully in force.
+
 ## Current state at freeze
 
 - Archive seeded 2026-12-08T17:43Z; heads advancing via forward

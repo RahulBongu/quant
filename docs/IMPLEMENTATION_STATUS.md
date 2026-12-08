@@ -116,6 +116,13 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 - Spot Testnet probe #1: aborted ~2 min into live phase by an operator
   shell-timeout error; its single order had venue-FILLED before the kill
   (verified clean: 0 open orders).
+- Attempt #2 transfer run (2026-12-08, owner no-wait directive):
+  hypothesis A2-XFER-01 frozen pre-download (ATTEMPT2_PROTOCOL App. A);
+  Coinbase BTC-USD 1h window [2025-06-01, 2026-06-01] downloaded +
+  validated (8,761 bars, ok=true) — integrity only, **no PnL computed**;
+  marker-guarded evaluator built + machinery byte-exact on development
+  region; **holdout (final 336 bars) UNSPENT**, awaiting explicit
+  "spend holdout" authorization.
 - Attempt #2 foundation (2026-12-08, owner-directed): forward collector
   (`scripts/attempt2_collect.py`) + frozen protocol
   (`docs/ATTEMPT2_PROTOCOL.md`). Isolated `data/attempt2/` archive
@@ -142,9 +149,9 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 
 ## Tests
 
-WSL: **129 passed**, Ruff clean. Windows Python (`py -3`): **126 passed,
-3 skipped** (Nautilus/Parquet-dependent) — 120 at v0.17.0 close-out plus
-6 attempt-#2 collector tests verified passing on Windows.
+WSL: **135 passed**, Ruff clean. Windows Python (`py -3`): **126 passed,
+3 skipped** (Nautilus/Parquet-dependent; full Windows suite verified
+2026-12-08: 132 passed, 3 skipped).
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -185,7 +192,9 @@ v0.17.0, candidate parked as documented negative evidence.
 **Attempt #2 setup (owner-directed, same day):** forward data collection
 running passively into the isolated attempt-#2 archive under a frozen
 protocol (`docs/ATTEMPT2_PROTOCOL.md`) — holdout reserved by rule,
-hypothesis not yet selected, nothing evaluated. Remaining path: accumulate
-≥56d forward bars → freeze ONE hypothesis → single guarded spend.
-Longer paper sessions remain optional operational evidence only.
+hypothesis not yet selected, nothing evaluated there. **Transfer run
+ready to spend:** A2-XFER-01 frozen, Coinbase dataset downloaded +
+validated, evaluator marker-guarded and machinery-verified — it awaits
+only the owner's explicit "spend holdout" authorization (one guarded
+invocation, then the verdict is recorded and the marker refuses repeats).
 No live trading; live remains DISABLED throughout.
