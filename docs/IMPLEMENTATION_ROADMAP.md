@@ -45,8 +45,12 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
 2. Holdout SPENT 2026-12-08 (owner-authorized, single-use, marker-guarded):
    BTC FAIL, ETH nominal noise-scale pass, SOL FAIL → overall predeclared
    pass bar NOT met; candidate NOT promoted (TEST_REPORT #46, D-011).
-   Segment consumed — never retune on it. Any new candidate needs fresh
-   data with a fresh pre-reserved holdout.
+   Segment consumed — never retune on it. **Attempt #2 foundation set up
+   same day** (`docs/ATTEMPT2_PROTOCOL.md` FROZEN,
+   `scripts/attempt2_collect.py`): isolated forward archive seeded
+   (warmup only, not untouched), holdout = final 14d by rule, ≥56d
+   forward bars required, hypothesis template intentionally empty.
+   Zero evaluation has occurred on attempt-#2 data.
 3. Accumulate longer paper sessions as operational evidence; keep rules
    frozen per session.
 4. Decide MLflow vs JSON tracker based on experiment volume (D-006).

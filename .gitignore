@@ -8,6 +8,7 @@ __pycache__/
 mlruns/
 data/raw/
 data/processed/
+data/attempt2/
 reports/generated/
 *.db
 *.log

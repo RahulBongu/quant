@@ -57,6 +57,8 @@ nautilus_trader 2.0.0rc10 (`requirements.lock.txt`).
 
 | 47 | Close-out verification for v0.17.0 (2026-12-08) | WSL `run_checks.sh`: **123 passed**, Ruff clean. Windows (`py -3`, PYTHONPATH=src): **120 passed, 3 skipped** (Nautilus/Parquet-dependent). Secret scan clean (worktree + history; detector re-verified on planted probe, row 45 notes). `docs/LESSONS_LEARNED.md` added; release tagged v0.17.0. No strategy/risk code changed in close-out |
 
+| 48 | Attempt #2 collector setup (`scripts/attempt2_collect.py`, 2026-12-08) | 6 offline tests pass on **both** WSL and Windows (append/dedupe, sealed-conflict refusal, head-window forming correction, write/load roundtrip, descriptive summary); full suites: WSL **129 passed**, Windows 126 passed / 3 skipped. Live seeded 7d warmup for BTC/ETH/SOL (10,080 bars each, validation_ok=true); forward appends verified; idempotent re-runs append 0. Found+fixed live: forming-candle head mismatch under clock skew — tolerance anchored to archive head (head−1m..head), sealed conflicts still fail loudly. **No strategy evaluation performed on attempt-#2 data** (protocol `docs/ATTEMPT2_PROTOCOL.md` frozen; holdout reserved by rule: final 14d) |
+
 ## Coverage map (MI §7)
 
 Data integrity ✓ · look-ahead (truncation invariance) ✓ · fees/funding/P&L/

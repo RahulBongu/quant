@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.18.0 — 2026-12-08 (attempt #2 foundation: forward collection + frozen protocol)
+
+- New `scripts/attempt2_collect.py`: isolated append-only forward
+  archive (`data/attempt2/`) for BTC/ETH/SOL @1m; write-once raw
+  pages; atomic CSV/manifest/state per run; seed = last 7d as
+  already-observed warmup only (NOT untouched); no evaluation path.
+- Head-bar correction rule: the provisional seed head bar may be
+  corrected once by its sealed re-fetch within head−1m..head;
+  sealed-history conflicts fail loudly and write nothing. (Found
+  live: Binance re-prints the forming candle; WSL clock skew made
+  wall-clock tolerances unreliable — tolerance is head-anchored.)
+- New `docs/ATTEMPT2_PROTOCOL.md` (FROZEN): holdout = final 14d by
+  archive position, reserved by rule; ≥56d forward bars required
+  before any spend; hypothesis template deliberately EMPTY (no
+  selection yet); spend procedure mirrors attempt #1 discipline.
+- 6 new offline tests. **Zero evaluation of attempt-#2 data.**
+- Live/mainnet DISABLED (unchanged).
+
 ## 0.17.0 — 2026-12-08 (maker holdout spent: candidate FAILS, no promotion)
 
 - `maker_eval.py --spend-holdout`: marker-guarded one-shot evaluation of

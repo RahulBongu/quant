@@ -116,6 +116,13 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 - Spot Testnet probe #1: aborted ~2 min into live phase by an operator
   shell-timeout error; its single order had venue-FILLED before the kill
   (verified clean: 0 open orders).
+- Attempt #2 foundation (2026-12-08, owner-directed): forward collector
+  (`scripts/attempt2_collect.py`) + frozen protocol
+  (`docs/ATTEMPT2_PROTOCOL.md`). Isolated `data/attempt2/` archive
+  seeded with last 7d as already-observed warmup (NOT untouched);
+  append-only forward collection thereafter; holdout (final 14d) reserved
+  by rule; ≥56d forward bars required before any spend; hypothesis
+  template deliberately empty. **Zero evaluation of attempt-#2 data.**
 - Spot Testnet probe #2 COMPLETED clean (2026-12-08, `maker-testnet-probe2`):
   exit 0, cleanup_ok, 120/120 polls, 0 incidents, risk 2 approved/0 rejected.
   2 orders posted, both venue-FILLED as maker within 3.5–5.1s (0 testnet
@@ -135,8 +142,9 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 
 ## Tests
 
-WSL: **123 passed**, Ruff clean. Windows Python (`py -3`): **120 passed,
-3 skipped** (Nautilus/Parquet-dependent), verified at close-out.
+WSL: **129 passed**, Ruff clean. Windows Python (`py -3`): **126 passed,
+3 skipped** (Nautilus/Parquet-dependent) — 120 at v0.17.0 close-out plus
+6 attempt-#2 collector tests verified passing on Windows.
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -173,10 +181,11 @@ Holdout verdict is in: the maker candidate FAILS untouched data (BTC-led;
 TEST_REPORT #46, D-011) and is not promoted. Holdouts are consumed — do not
 retune on the spent segment. **Close-out completed 2026-12-08** (owner
 choice): lessons recorded (`docs/LESSONS_LEARNED.md`), release tagged
-v0.17.0, candidate parked as documented negative evidence. Remaining owner
-options, unchanged: (a) park the
-candidate as documented negative evidence and stop; (b) collect a NEW
-untouched dataset (fresh holdout reserved in advance) only for a genuinely
-new predeclared hypothesis — spent data never reused for selection;
-(c) longer paper sessions as operational evidence only. No live trading
-without explicit authorisation; live remains DISABLED throughout.
+v0.17.0, candidate parked as documented negative evidence.
+**Attempt #2 setup (owner-directed, same day):** forward data collection
+running passively into the isolated attempt-#2 archive under a frozen
+protocol (`docs/ATTEMPT2_PROTOCOL.md`) — holdout reserved by rule,
+hypothesis not yet selected, nothing evaluated. Remaining path: accumulate
+≥56d forward bars → freeze ONE hypothesis → single guarded spend.
+Longer paper sessions remain optional operational evidence only.
+No live trading; live remains DISABLED throughout.
