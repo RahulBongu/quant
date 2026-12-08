@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.0 — 2026-12-08 (maker paper session completed; zero live triggers)
+
+- 2h live maker paper session completed cleanly (120/120 polls, exit 0):
+  machinery proven live unattended; both live hourly targets flat →
+  0 live fills (warmup replay 4/4 filled). Live fill validation still
+  pending actual entries. Earlier aborted attempts recorded honestly.
+
 ## 0.11.0 — 2026-12-07 (maker stress tests: survives individually, breaks stacked)
 
 - Streaming MakerEngine extracted (batch totals bit-identical); live

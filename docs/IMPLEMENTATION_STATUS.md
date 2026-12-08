@@ -89,6 +89,9 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 - Maker paper 2h attempt (2026-12-07): aborted by owner after ~33 min
   live (1 flat decision, 0 live fills; warmup replay 4 fills). Relaunched
   at owner request to complete the live-fill validation.
+- Maker paper 2h completed (2026-12-08): clean exit 0, 120/120 polls,
+  0 incidents; live targets flat both hours → **0 live fills** (machinery
+  proven live; live fill behaviour still unvalidated — no triggers fired).
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
@@ -123,9 +126,9 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 Owner decision. Maker MR@60m survives every individual historical stress
 (breakeven ≈15bps adverse; queue caps to 0.05% volume still positive);
-stacked extremes break it. Remaining evidence gap is live fill behaviour
-(queue/latency) — a shorter targeted maker paper session (e.g. 2h, or
-triggered-only logging) can close it without a 12h wait. Only after live
-fill validation: consider spending untouched holdouts under predeclared
-gates + independent review (Phase 7). No live trading without explicit
-authorisation; live remains DISABLED throughout.
+stacked extremes break it. Live machinery proven (clean 2h session) but
+**no live fills have occurred yet** — fill validation needs triggered
+entries (longer window or lower timeframe decisions) or venue paper
+orders. Only after live fill evidence: consider spending untouched
+holdouts under predeclared gates + independent review (Phase 7). No live
+trading without explicit authorisation; live remains DISABLED throughout.
