@@ -44,6 +44,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--instruments", default="BTCUSDT,ETHUSDT,SOLUSDT", help="comma list"
     )
     parser.add_argument("--csv", type=Path, default=None, help="override (single instrument)")
+    parser.add_argument("--decision-minutes", type=int, default=60, choices=[5, 15, 60])
     return parser.parse_args(argv)
 
 
@@ -55,10 +56,14 @@ def newest_dataset(instrument: str) -> Path | None:
     return candidates[-1] if candidates else None
 
 
-def evaluate_instrument(instrument: str, bars_1m) -> dict:
-    hourly = aggregate_bars(bars_1m, source_minutes=1, target_minutes=60)
-    hourly_targets = mean_reversion_v3_targets(hourly)
-    targets_1m = forward_fill_targets(hourly, hourly_targets, bars_1m, target_minutes=60)
+def evaluate_instrument(instrument: str, bars_1m, decision_minutes: int = 60) -> dict:
+    decision_bars = aggregate_bars(
+        bars_1m, source_minutes=1, target_minutes=decision_minutes
+    )
+    decision_targets = mean_reversion_v3_targets(decision_bars)
+    targets_1m = forward_fill_targets(
+        decision_bars, decision_targets, bars_1m, target_minutes=decision_minutes
+    )
     eval_n = len(bars_1m) - 7 * EXEC_PER_DAY
     folds = rolling_folds(eval_n, 7 * EXEC_PER_DAY, EXEC_PER_DAY, EXEC_PER_DAY)
     results: dict[str, dict] = {}
@@ -99,6 +104,7 @@ def evaluate_instrument(instrument: str, bars_1m) -> dict:
     holdout = bars_1m[eval_n:]
     return {
         "instrument": instrument,
+        "decision_minutes": decision_minutes,
         "bars_1m": len(bars_1m),
         "dataset_start_ts": bars_1m[0].ts.isoformat(),
         "dataset_end_ts": bars_1m[-1].ts.isoformat(),
@@ -117,11 +123,13 @@ def main(argv: list[str] | None = None) -> int:
         if csv_path is None or not csv_path.exists():
             print(f"DATASET_NOT_FOUND: {instrument}: {csv_path}")
             return 2
-        result = evaluate_instrument(instrument, csv_to_bars(csv_path.read_bytes()))
+        result = evaluate_instrument(
+            instrument, csv_to_bars(csv_path.read_bytes()), args.decision_minutes
+        )
         result["dataset_csv"] = str(csv_path)
         payload[instrument] = result
         print(
-            f"[{instrument}] bars1m={result['bars_1m']} "
+            f"[{instrument} @{args.decision_minutes}m] bars1m={result['bars_1m']} "
             f"holdout_from={result['holdout_start_ts']} evaluated=False"
         )
         for name, agg in result["results"].items():

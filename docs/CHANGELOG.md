@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.0 — 2026-12-08 (maker @15m: pessimistic fails; 60m stands)
+
+- maker_eval generalized to decision timeframe (--decision-minutes).
+- @15m: base positive everywhere, pessimistic negative BTC/ETH — denser
+  decisions scale adverse costs. 60m config remains the candidate.
+- 2h live maker session completed clean (0 live triggers/fills).
+
 ## 0.12.0 — 2026-12-08 (maker paper session completed; zero live triggers)
 
 - 2h live maker paper session completed cleanly (120/120 polls, exit 0):

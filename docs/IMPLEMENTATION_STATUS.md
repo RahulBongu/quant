@@ -92,6 +92,9 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 - Maker paper 2h completed (2026-12-08): clean exit 0, 120/120 polls,
   0 incidents; live targets flat both hours → **0 live fills** (machinery
   proven live; live fill behaviour still unvalidated — no triggers fired).
+- Maker @15m decisions (2026-12-08): base-positive all instruments but
+  pessimistic FAILS on BTC (−3,653) and ETH (−59) — denser decisions scale
+  adverse costs. 60m remains the candidate config; 15m not justified live.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-009.
 
 ## Tests
