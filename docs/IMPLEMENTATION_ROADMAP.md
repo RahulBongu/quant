@@ -42,10 +42,11 @@ Status key: PASS / PARTIAL / BLOCKED / NOT VERIFIED / NOT READY / DISABLED.
    venue-filled within seconds, zero testnet commission (TEST_REPORT
    43–45). This validates mechanics, not mainnet queue/adverse selection.
    Mainnet remains impossible.
-2. Owner decision: park the candidate as documented-but-unproven, or spend
-   untouched final-7d holdouts once under predeclared maker gates +
-   independent review. Maker MR@60m survives individual stresses; holdouts
-   UNSPENT.
+2. Holdout SPENT 2026-12-08 (owner-authorized, single-use, marker-guarded):
+   BTC FAIL, ETH nominal noise-scale pass, SOL FAIL → overall predeclared
+   pass bar NOT met; candidate NOT promoted (TEST_REPORT #46, D-011).
+   Segment consumed — never retune on it. Any new candidate needs fresh
+   data with a fresh pre-reserved holdout.
 3. Accumulate longer paper sessions as operational evidence; keep rules
    frozen per session.
 4. Decide MLflow vs JSON tracker based on experiment volume (D-006).

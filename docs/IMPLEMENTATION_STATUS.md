@@ -6,7 +6,8 @@ optional Spot Testnet instrumentation only, fake funds).
 ## Current phase
 
 Phases 0–3, 5 and 6 PASS; Phase 4 PARTIAL (functional tracker, heavy tooling
-deferred D-006); Phase 7 NOT READY (no candidate passes gates); Phase 8
+deferred D-006); Phase 7 NOT READY (maker candidate failed the spent
+holdout 2026-12-08; no candidate promoted); Phase 8
 DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
 
 ## What was actually implemented
@@ -122,11 +123,20 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   position flat at end; 0 open orders post-run. Mechanics validated
   end-to-end; mainnet queue/adverse-selection behaviour NOT validated
   (see TEST_REPORT row 45).
+- Maker holdout SPENT (2026-12-08, owner-authorized, single-use @60m,
+  marker-guarded; mechanics pre-validated byte-exact on known folds):
+  **BTC FAIL** (base −1,664.07 / pessimistic −2,060.85), ETH nominal pass
+  (+33.76/+33.26 — noise scale, 6 fills), SOL FAIL (−2.12/−2.14).
+  Overall predeclared pass bar NOT met → **no promotion**; Phase 7 stays
+  NOT READY. Holdouts CONSUMED (second invocation verified refused,
+  computed nothing); spent segment must not be reused for tuning.
+  See TEST_REPORT #46 / D-011.
 - Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-010.
 
 ## Tests
 
-WSL: **117 passed**, Ruff clean. Windows Python: 114 passed, 3 skipped.
+WSL: **123 passed**, Ruff clean. Windows Python: 114 passed, 3 skipped
+(holdout-spend tests are WSL-verified; Windows count predates them).
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -159,12 +169,11 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 ## Next concrete step
 
-Fill-mechanics instrumentation is done at probe scale (paper probe +
-testnet probes #1/#2; TEST_REPORT rows 43–45). Testnet fills were instant
-and commission-free, so they do not resolve mainnet queue/adverse-selection
-assumptions in the maker simulator. Next evidence decision is the owner's:
-either stop here / park the candidate as documented-but-unproven, or spend
-the untouched holdouts (final 7d per BTC/ETH/SOL, still UNSPENT) once under
-the predeclared maker gates + independent review (Phase 7). Longer paper
-sessions can accumulate in the meantime. No live trading without explicit
-authorisation; live remains DISABLED throughout.
+Holdout verdict is in: the maker candidate FAILS untouched data (BTC-led;
+TEST_REPORT #46, D-011) and is not promoted. Holdouts are consumed — do not
+retune on the spent segment. Owner options from here: (a) park the
+candidate as documented negative evidence and stop; (b) collect a NEW
+untouched dataset (fresh holdout reserved in advance) only for a genuinely
+new predeclared hypothesis — spent data never reused for selection;
+(c) longer paper sessions as operational evidence only. No live trading
+without explicit authorisation; live remains DISABLED throughout.

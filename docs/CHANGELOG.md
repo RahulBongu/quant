@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.17.0 — 2026-12-08 (maker holdout spent: candidate FAILS, no promotion)
+
+- `maker_eval.py --spend-holdout`: marker-guarded one-shot evaluation of
+  the final-7d holdouts @60m (marker claimed before any PnL; segment
+  mechanics validated byte-exact vs known folds pre-spend; 6 new tests,
+  suite 123 passed).
+- Results: BTC base −1,664.07 / pessimistic −2,060.85 FAIL; ETH
+  +33.76/+33.26 nominal pass (noise scale); SOL −2.12/−2.14 FAIL.
+  Overall predeclared pass bar NOT met.
+- No promotion (Phase 7 NOT READY). Holdout consumed; second invocation
+  verified refused (computed nothing). Never retune on the spent segment.
+- Live/mainnet DISABLED (unchanged).
+
 ## 0.16.0 — 2026-12-08 (Spot Testnet probe #2 completed clean)
 
 - Testnet probe #2 (`maker-testnet-probe2`): exit 0, cleanup_ok, 120/120

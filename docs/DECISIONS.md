@@ -73,3 +73,17 @@ venue truth but testnet liquidity/price basis differs from mainnet: this is
 fill-mechanics evidence only, not strategy/PnL evidence, never a promotion
 input, and it does not create a mainnet path. `LIVE_TRADING_ENABLED` stays
 `False`; Phase 8 remains disabled.
+
+## D-011 Holdout spent 2026-12-08 — maker candidate fails, no promotion
+Owner authorized the single-use spend of the final-7d holdouts (BTC/ETH/SOL)
+at the 60m candidate config under the predeclared maker pass bar
+(maker-base realized > 0 AND maker-pessimistic > 0, per instrument).
+Implementation is marker-guarded (`maker_eval.py --spend-holdout` claims an
+exclusive marker before computing; a second invocation was verified to
+refuse). Results (TEST_REPORT #46): BTC FAIL (base −1,664.07, pessimistic
+−2,060.85), ETH nominal pass (+33.76 / +33.26, noise scale), SOL FAIL
+(−2.12 / −2.14). Overall pass bar NOT met. The MRv3-maker candidate is NOT
+promoted; Phase 7 remains NOT READY. The spent segment is consumed
+evidence: it must never be reused for tuning or selection. Any future
+candidate requires new untouched data with a fresh holdout reserved in
+advance. `LIVE_TRADING_ENABLED` stays `False`.
