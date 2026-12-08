@@ -153,6 +153,11 @@ def run_check(args: argparse.Namespace) -> int:
         for row in account.get("balances", [])
         if Decimal(str(row.get("free", "0"))) > 0
     }
+    shown = {
+        asset: balances[asset]
+        for asset in (rules.base_asset, rules.quote_asset)
+        if asset in balances
+    }
     print("TESTNET CHECK OK")
     print(f"base_url: {TESTNET_BASE_URL}")
     print(f"symbol: {args.instrument} ({rules.base_asset}/{rules.quote_asset})")
@@ -163,7 +168,7 @@ def run_check(args: argparse.Namespace) -> int:
         f"min_notional {rules.min_notional}"
     )
     print(f"book: bid {book.get('bidPrice')} / ask {book.get('askPrice')}")
-    print("balances: " + (", ".join(f"{k}={v}" for k, v in sorted(balances.items())) or "none"))
+    print("balances: " + (", ".join(f"{k}={v}" for k, v in shown.items()) or "none"))
     print("testnet only: fake funds; mainnet impossible by construction")
     return 0
 
@@ -444,6 +449,7 @@ def main(argv: list[str] | None = None) -> int:
     cleanup_ok: bool | None = None
     bar_index = -1
     received = 0
+    last_time_sync = 0.0
 
     try:
         if execute:
@@ -496,6 +502,7 @@ def main(argv: list[str] | None = None) -> int:
                 f"execute mode: base_quantity={base_quantity} "
                 f"(≈{base_quantity * ((bid + ask) / 2)} quote per unit)"
             )
+            last_time_sync = time.monotonic()
         else:
             engine = MakerEngine(costs=MAKER_BASE, instrument=args.instrument)
 
@@ -518,6 +525,10 @@ def main(argv: list[str] | None = None) -> int:
             received += 1
             bar_index += 1
             phase = "warmup" if received <= warmup_1m else "live"
+            if execute and client is not None and phase == "live":
+                if time.monotonic() - last_time_sync >= 600:
+                    _retry(lambda: client.sync_time(), label="time sync")
+                    last_time_sync = time.monotonic()
             if execute and runner is not None and phase == "live":
                 try:
                     emit(

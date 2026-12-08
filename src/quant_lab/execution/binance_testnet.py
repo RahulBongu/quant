@@ -222,7 +222,7 @@ class BinanceTestnetClient:
         base_url: str = TESTNET_BASE_URL,
         opener: Opener | None = None,
         timeout: float = 20.0,
-        recv_window: int = 5000,
+        recv_window: int = 10000,
     ) -> None:
         self.base_url = validate_base_url(base_url)
         if not api_key or not api_secret:
