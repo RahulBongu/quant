@@ -329,13 +329,14 @@ def _manage_execution(
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.check or args.execute:
-        try:
-            loaded = load_env_file(args.env_file)
-        except OSError as exc:
-            print(f"ENV_FILE_ERROR: {exc}")
-            return 1
-        if loaded:
-            _log(f"loaded {loaded} testnet credential name(s) from {args.env_file}")
+        if args.env_file.exists():
+            try:
+                loaded = load_env_file(args.env_file)
+            except OSError as exc:
+                print(f"ENV_FILE_ERROR: {exc}")
+                return 1
+            if loaded:
+                _log(f"loaded {loaded} testnet credential name(s) from {args.env_file}")
     if args.check:
         return run_check(args)
 
