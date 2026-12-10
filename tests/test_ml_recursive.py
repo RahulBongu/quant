@@ -202,6 +202,7 @@ def test_spec_is_frozen_and_paper_only() -> None:
     assert spec.params["holdout_bars"] == 336
     assert spec.params["long_threshold"] == 0.60
     assert spec.params["model_params"]["max_iter"] == 200
+    assert spec.params["model_params"]["early_stopping"] is False
 
 
 def test_run_dev_slices_before_features(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.23.0 — 2026-12-10 (supply-chain and CI hardening from upstream research)
+
+- **GitHub Actions:** `checks` and `codeql` workflows now pin every action
+  to a full commit SHA (verified via the GitHub API); read-only token
+  permissions retained; no `pip install --upgrade` (lockfile is canonical).
+- **Dependabot:** weekly pip + GitHub Actions updates (`dependabot.yml`).
+- **CodeQL:** Python analysis on push/PR/weekly schedule with read-only
+  defaults and `security-events: write` only where required.
+- **Security policy:** added `SECURITY.md` (private reporting path, secret
+  handling, research-integrity boundary). Serialized model artifacts
+  (`*.pkl`, `*.joblib`, `*.onnx`) are now gitignored.
+- **ML determinism:** ML-H01 now sets `early_stopping=False` explicitly.
+  scikit-learn otherwise enables early stopping automatically at ≥10,000
+  rows, which would silently violate the frozen 200-iteration contract.
+  (Future calibration work, e.g. `CalibratedClassifierCV`, would be a new
+  frozen hypothesis — not retrofitted onto ML-H01.)
+- **No evaluation changes:** no holdout spent, no consumed segment reused,
+  no thresholds/params retuned. Live/mainnet DISABLED.
+
 ## 0.22.0 — 2026-12-10 (reliability hardening; no strategy/holdout changes)
 
 - **Data invariants:** `Bar` now rejects non-finite/non-positive prices,

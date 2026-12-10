@@ -17,6 +17,9 @@ FROZEN_PARAMS: dict = {
     "min_samples_leaf": 50,
     "l2_regularization": 0.1,
     "random_state": 42,
+    # sklearn enables early stopping automatically at >=10,000 rows,
+    # which would silently change the frozen 200-iteration contract.
+    "early_stopping": False,
 }
 
 

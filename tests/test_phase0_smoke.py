@@ -9,7 +9,7 @@ import quant_lab
 
 
 def test_package_imports_and_live_trading_disabled():
-    assert quant_lab.__version__ == "0.22.0"
+    assert quant_lab.__version__ == "0.23.0"
     assert quant_lab.LIVE_TRADING_ENABLED is False
 
 

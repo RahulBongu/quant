@@ -12,6 +12,9 @@ data/attempt2/
 data/attempt2-xfer/
 data/ml-h01/
 reports/generated/
+*.pkl
+*.joblib
+*.onnx
 *.db
 *.log
 *.egg-info/

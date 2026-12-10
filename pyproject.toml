@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quant-lab"
-version = "0.22.0"
+version = "0.23.0"
 description = "Local-first, risk-controlled quantitative crypto research and paper-trading platform (research/paper only; live trading disabled)."
 readme = "README.md"
 requires-python = ">=3.13,<3.16"
