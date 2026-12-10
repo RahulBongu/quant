@@ -41,8 +41,14 @@ def archive_raw(path: Path, payload: bytes) -> str:
 
 
 def bars_to_csv(bars: list[Bar]) -> bytes:
-    """Deterministic CSV: sorted by ts, fixed precision formatting."""
+    """Deterministic CSV: sorted by ts, fixed precision formatting.
+
+    Duplicate timestamps are rejected so normalization cannot silently
+    keep conflicting rows or hide a malformed input.
+    """
     ordered = sorted(bars, key=lambda b: b.ts)
+    if len({b.ts for b in ordered}) != len(ordered):
+        raise ValueError("duplicate bar timestamps cannot be normalized")
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(CSV_FIELDS)
@@ -63,12 +69,19 @@ def bars_to_csv(bars: list[Bar]) -> bytes:
 
 
 def csv_to_bars(data: bytes) -> list[Bar]:
+    """Parse the canonical bars.v1 CSV, rejecting schema/order drift."""
     reader = csv.DictReader(io.StringIO(data.decode()))
+    if reader.fieldnames != CSV_FIELDS:
+        raise ValueError(f"unexpected CSV schema: {reader.fieldnames!r}")
     bars: list[Bar] = []
-    for row in reader:
-        ts = datetime.strptime(row["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
-        bars.append(
-            Bar(
+    seen: set[datetime] = set()
+    previous: datetime | None = None
+    for line_no, row in enumerate(reader, start=2):
+        if None in row or any(row[field] is None for field in CSV_FIELDS):
+            raise ValueError(f"malformed bars CSV at line {line_no}")
+        try:
+            ts = datetime.strptime(row["ts"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+            bar = Bar(
                 ts=ts,
                 open=Decimal(row["open"]),
                 high=Decimal(row["high"]),
@@ -78,7 +91,15 @@ def csv_to_bars(data: bytes) -> list[Bar]:
                 instrument=row["instrument"],
                 venue=row["venue"],
             )
-        )
+        except (TypeError, ValueError, ArithmeticError) as exc:
+            raise ValueError(f"malformed bars CSV at line {line_no}: {exc}") from exc
+        if ts in seen:
+            raise ValueError(f"duplicate bar timestamp at line {line_no}: {ts.isoformat()}")
+        if previous is not None and ts <= previous:
+            raise ValueError(f"bars CSV is not strictly chronological at line {line_no}")
+        seen.add(ts)
+        previous = ts
+        bars.append(bar)
     return bars
 
 
@@ -115,6 +136,10 @@ def build_manifest(
     bars: list[Bar], content: bytes, source: str, downloaded_at: datetime | None = None
 ) -> DatasetManifest:
     ordered = sorted(bars, key=lambda b: b.ts)
+    if len({b.ts for b in ordered}) != len(ordered):
+        raise ValueError("duplicate bar timestamps cannot be manifested")
+    if ordered and len({(b.instrument, b.venue) for b in ordered}) != 1:
+        raise ValueError("manifest requires one instrument/venue pair")
     when = (downloaded_at or datetime.now(UTC)).astimezone(UTC)
     return DatasetManifest(
         venue=ordered[0].venue if ordered else "unknown",

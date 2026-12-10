@@ -56,11 +56,47 @@ def test_missing_intervals_detected():
     assert len(report.missing_timestamps) == 2
 
 
+def test_bar_rejects_impossible_values():
+    t0 = datetime(2024, 1, 1, tzinfo=UTC)
+    with pytest.raises(ValueError):
+        bar(t0, close="102", high="101")  # high < close
+    with pytest.raises(ValueError):
+        bar(t0, volume="-1")
+    with pytest.raises(ValueError):
+        Bar(
+            ts=t0,
+            open=Decimal("NaN"),
+            high=Decimal("101"),
+            low=Decimal("99"),
+            close=Decimal("100"),
+            volume=Decimal("1"),
+        )
+
+
+def test_csv_rejects_schema_duplicate_and_disorder():
+    bars = synthetic_bars(3, seed=3)
+    blob = bars_to_csv(bars).decode()
+    lines = blob.strip().splitlines()
+    with pytest.raises(ValueError, match="unexpected CSV schema"):
+        csv_to_bars(blob.replace("close", "closing", 1).encode())
+    duplicate = "\n".join([lines[0], lines[1], lines[1]]).encode()
+    with pytest.raises(ValueError, match="duplicate bar timestamp"):
+        csv_to_bars(duplicate)
+    disordered = "\n".join([lines[0], lines[2], lines[1]]).encode()
+    with pytest.raises(ValueError, match="not strictly chronological"):
+        csv_to_bars(disordered)
+    with pytest.raises(ValueError, match="duplicate bar timestamps"):
+        bars_to_csv([bars[0], bars[0]])
+    with pytest.raises(ValueError, match="one instrument/venue"):
+        build_manifest([bars[0], bar(bars[1].ts, volume="1")], b"{}", source="mixed-venue")
+
+
 def test_invalid_ohlc_and_negative_flags():
     t0 = datetime(2024, 1, 1, tzinfo=UTC)
-    bars = [bar(t0, close="102", high="101")]  # high < close
-    report = validate_bars(bars, MIN1)
-    assert report.invalid_ohlc == 1
+    with pytest.raises(ValueError):
+        bar(t0, close="102", high="101")  # high < close
+    report = validate_bars([bar(t0)], MIN1)
+    assert report.ok
 
 
 def test_outlier_jump_detected():

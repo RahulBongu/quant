@@ -17,9 +17,10 @@ Nothing here is a claim of profitability or HFT capability.
 | Host OS | Windows 11 (build 26300), repo at `C:\quant-lab` |
 | Execution OS | WSL2 Ubuntu 26.04 LTS (playbook-supported Linux target) |
 | Python | 3.13.18 (uv-managed CPython in WSL) |
-| uv | 0.13.13 |
+| uv | latest available in the verified environment |
 | NautilusTrader | **2.0.0rc10** (pinned, pre-release: research/paper only) |
 | pandas / pyarrow | 3.1.2 / 26.0.1 |
+| NumPy / scikit-learn | 2.5.5 / 1.9.0 |
 | pytest / ruff | 9.2.0 / 0.17.6 |
 
 Exact resolved versions: `requirements.lock.txt`. Rationale and official API
@@ -56,9 +57,9 @@ PYTHONPATH=src .venv/bin/python scripts/ml_recursive_eval.py --dev
                                                              # recursive ML walk-forward (pre-holdout region only)
 ```
 
-Current verified state: **117 tests pass in WSL** (114 pass + 3 skip on native
-Windows Python, where Nautilus/Parquet are absent). Phase gates, honest
-limitations, and next steps: `docs/IMPLEMENTATION_STATUS.md`.
+Current verified state: **146 tests pass in WSL**; see
+`docs/IMPLEMENTATION_STATUS.md` for the Windows count and honest limitations.
+Phase gates and next steps: `docs/IMPLEMENTATION_STATUS.md`.
 
 ## Spot Testnet probe (optional; fake funds only)
 
@@ -78,7 +79,7 @@ Testnet fills are instrumentation evidence, not strategy/PnL evidence.
 
 ## Layout
 
-`src/quant_lab/{data,strategies,backtest,portfolio,risk,execution,research,workflows,monitoring}`
+`src/quant_lab/{data,strategies,backtest,portfolio,risk,execution,research,workflows,monitoring,ml}`
 — see `docs/ARCHITECTURE.md`. Project records: `docs/IMPLEMENTATION_ROADMAP.md`,
 `docs/REQUIREMENT_TRACEABILITY.md`, `docs/DECISIONS.md`, `docs/TEST_REPORT.md`,
 `docs/RISK_AND_SECURITY.md`, `docs/CHANGELOG.md`, `reports/phase-0.md`.

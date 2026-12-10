@@ -49,6 +49,20 @@ class MakerCostModel:
             raise ValueError("max_rest_bars must be >= 1")
         if self.participation_cap is not None and self.participation_cap <= 0:
             raise ValueError("participation_cap must be > 0 when set")
+        for label, value in (
+            ("maker_fee_rate", self.maker_fee_rate),
+            ("adverse_bps", self.adverse_bps),
+            ("price_offset_bps", self.price_offset_bps),
+            ("funding_rate_per_interval", self.funding_rate_per_interval),
+        ):
+            if not isinstance(value, Decimal) or not value.is_finite():
+                raise ValueError(f"{label} must be a finite Decimal")
+        if self.adverse_bps < 0 or self.price_offset_bps < 0 or self.funding_rate_per_interval < 0:
+            raise ValueError("adverse/offset/funding costs must be non-negative")
+        if self.funding_interval_bars < 0:
+            raise ValueError("funding_interval_bars must be >= 0")
+        if not self.name.strip():
+            raise ValueError("maker cost model name must be non-empty")
 
 
 MAKER_OPTIMISTIC = MakerCostModel(
@@ -121,6 +135,14 @@ class MakerEngine:
         instrument: str = "BTCUSDT",
         base_quantity: Decimal = Decimal("1"),
     ) -> None:
+        if (
+            not isinstance(base_quantity, Decimal)
+            or not base_quantity.is_finite()
+            or base_quantity <= 0
+        ):
+            raise ValueError("base_quantity must be a finite positive Decimal")
+        if not instrument.strip():
+            raise ValueError("instrument must be non-empty")
         self.costs = costs
         self.instrument = instrument
         self.base_quantity = base_quantity
@@ -152,6 +174,12 @@ class MakerEngine:
         self.qty_filled += qty
 
     def on_bar(self, bar: Bar, target_units: int) -> None:
+        if (
+            not isinstance(target_units, int)
+            or isinstance(target_units, bool)
+            or target_units not in (-1, 0, 1)
+        ):
+            raise ValueError("target_units must be an integer in {-1, 0, 1}")
         self._idx += 1
         i = self._idx
         costs = self.costs
@@ -250,6 +278,8 @@ def simulate_maker(
     """Run decisions through resting limit orders on execution bars."""
     if len(bars) != len(targets):
         raise ValueError("targets must align 1:1 with bars")
+    if any(not isinstance(t, int) or isinstance(t, bool) or t not in (-1, 0, 1) for t in targets):
+        raise ValueError("targets must be integers in {-1, 0, 1}")
     inst = instrument or (bars[0].instrument if bars else "BTCUSDT")
     engine = MakerEngine(costs=costs, instrument=inst, base_quantity=base_quantity)
     for bar, target in zip(bars, targets, strict=True):

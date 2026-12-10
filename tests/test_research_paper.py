@@ -63,6 +63,7 @@ def test_failed_experiments_retained(tmp_path):
     )
     path = tmp_path / "registry.json"
     reg.save_json(path)
+    assert not path.with_suffix(".json.tmp").exists()
     loaded = StrategyRegistry.load_json(path)
     assert len(loaded.experiments) == 1
     assert loaded.experiments[0].metrics["num_trades"] == 0

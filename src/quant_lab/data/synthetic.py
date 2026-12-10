@@ -18,6 +18,14 @@ def synthetic_bars(
     instrument: str = "BTCUSDT",
     venue: str = "synthetic",
 ) -> list[Bar]:
+    if n < 0:
+        raise ValueError("n must be >= 0")
+    if interval <= timedelta(0):
+        raise ValueError("interval must be positive")
+    if not isinstance(start_price, Decimal) or not start_price.is_finite() or start_price <= 0:
+        raise ValueError("start_price must be a finite positive Decimal")
+    if not instrument.strip() or not venue.strip():
+        raise ValueError("instrument and venue must be non-empty")
     rng = random.Random(seed)
     ts = start or datetime(2024, 1, 1, tzinfo=UTC)
     price = float(start_price)

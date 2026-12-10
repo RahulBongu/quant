@@ -1,4 +1,4 @@
-# Implementation status (updated 2026-12-08, Phase 6 + maker/testnet instrumentation)
+# Implementation status (updated 2026-12-10, v0.22.0 reliability hardening)
 
 **Live trading: DISABLED** (`LIVE_TRADING_ENABLED=False`, no mainnet adapter;
 optional Spot Testnet instrumentation only, fake funds).
@@ -161,13 +161,13 @@ DISABLED by design. See IMPLEMENTATION_ROADMAP.md.
   NOT READY. Holdouts CONSUMED (second invocation verified refused,
   computed nothing); spent segment must not be reused for tuning.
   See TEST_REPORT #46 / D-011.
-- Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-010.
+- Docs: all MI §8 files + reports/phase-0.md + decisions 0001/D-001..D-013.
 
 ## Tests
 
-WSL: **146 passed**, Ruff clean. Windows Python (`py -3`): **132 passed,
-3 skipped** (Nautilus/Parquet-dependent; sklearn tests skip-clean where
-absent — ML suite verified green on WSL).
+WSL: **150 passed**, Ruff clean. Windows Python (`py -3`): **147 passed,
+3 skipped** (Nautilus/Parquet-dependent). Clean-venv install from
+`requirements.lock.txt` verified (ML + phase-0 subset green).
 Failures encountered and fixed are recorded honestly in TEST_REPORT.md
 (spike API misuse, missing pandas for rc10 reports, live-feed fixture bugs,
 zero-warmup slicing bug, poll-window gap false-positive).
@@ -183,8 +183,12 @@ zero-warmup slicing bug, poll-window gap false-positive).
 
 - `data/raw|processed` and `reports/generated` are local-only (gitignored):
   dataset hashes are recorded, bytes are not in git.
-- Ledger equity skips instruments without a mark; daily P&L attributes the
-  first curve point to no day (documented in code).
+- Ledger equity now fails closed if any open position lacks a finite
+  mark (v0.22.0 hardening); daily P&L still attributes the first curve
+  point to no day (documented in code).
+- v0.22.0 intentionally makes malformed inputs fail earlier: invalid
+  `Bar` values, non-canonical CSV, missing equity marks, and
+  out-of-domain targets (`{-1,0,1}`) raise instead of propagating.
 - NautilusTrader rc10 is pre-release; used only for the isolated spike.
 - No MLflow/LangGraph/Optuna (D-006). `pip-audit` clean and pattern-based
   secret scan clean (2026-12-07); no gitleaks-grade history scan yet.

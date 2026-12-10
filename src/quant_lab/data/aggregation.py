@@ -68,8 +68,12 @@ def aggregate_bars(
         instruments.add(bar.instrument)
         key = int(bar.ts.timestamp()) // bucket_seconds
         buckets.setdefault(key, []).append(bar)
-    if len(instruments) > 1:
-        raise ValueError(f"mixed instruments in aggregation input: {sorted(instruments)}")
+    venues = {b.venue for b in bars}
+    if len(instruments) > 1 or len(venues) > 1:
+        raise ValueError(
+            f"mixed instrument/venue in aggregation input: "
+            f"instruments={sorted(instruments)} venues={sorted(venues)}"
+        )
     out: list[Bar] = []
     for key in sorted(buckets):
         members = sorted(buckets[key], key=lambda b: b.ts)

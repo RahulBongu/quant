@@ -30,8 +30,22 @@ class Fill:
         object.__setattr__(self, "ts", ensure_utc(self.ts))
         if self.side not in (BUY, SELL):
             raise ValueError(f"invalid side {self.side!r}")
-        if self.quantity <= 0 or self.price <= 0:
-            raise ValueError("fill quantity and price must be positive")
+        if (
+            not isinstance(self.quantity, Decimal)
+            or not self.quantity.is_finite()
+            or self.quantity <= 0
+            or not isinstance(self.price, Decimal)
+            or not self.price.is_finite()
+            or self.price <= 0
+            or not isinstance(self.fee, Decimal)
+            or not self.fee.is_finite()
+        ):
+            # Fee may be negative: maker rebates are booked as negative fees.
+            raise ValueError(
+                "fill quantity/price must be finite positive Decimals; fee must be finite"
+            )
+        if not self.instrument.strip():
+            raise ValueError("fill instrument must be non-empty")
 
 
 @dataclass(frozen=True)
@@ -108,11 +122,21 @@ class Ledger:
         return pos.quantity * (mark_price - pos.avg_price)
 
     def equity(self, marks: dict[str, Decimal]) -> Decimal:
-        """Cash + mark-to-market of open positions."""
+        """Cash + mark-to-market of open positions.
+
+        Every open position must have a finite mark; omitting one would
+        silently understate equity, so this fails closed.
+        """
         total = self.cash
         for inst, pos in self.positions.items():
-            if not pos.is_flat and inst in marks:
-                total += pos.quantity * marks[inst]
+            if pos.is_flat:
+                continue
+            if inst not in marks:
+                raise ValueError(f"missing mark for open position: {inst}")
+            mark = marks[inst]
+            if not isinstance(mark, Decimal) or not mark.is_finite() or mark <= 0:
+                raise ValueError(f"invalid mark for {inst}: {mark!r}")
+            total += pos.quantity * mark
         return total
 
     def record_equity(self, ts: datetime, marks: dict[str, Decimal]) -> Decimal:

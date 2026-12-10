@@ -31,6 +31,18 @@ class CostModel:
     def __post_init__(self) -> None:
         if not (Decimal("0") < self.fill_fraction <= Decimal("1")):
             raise ValueError("fill_fraction must be in (0, 1]")
+        for label, value in (
+            ("taker_fee_rate", self.taker_fee_rate),
+            ("spread_bps", self.spread_bps),
+            ("slippage_bps", self.slippage_bps),
+            ("funding_rate_per_interval", self.funding_rate_per_interval),
+        ):
+            if not isinstance(value, Decimal) or not value.is_finite() or value < 0:
+                raise ValueError(f"{label} must be a finite non-negative Decimal")
+        if self.funding_interval_bars < 0:
+            raise ValueError("funding_interval_bars must be >= 0")
+        if not self.name.strip():
+            raise ValueError("cost model name must be non-empty")
 
 
 OPTIMISTIC = CostModel("optimistic", Decimal("0.0002"), Decimal("1"), Decimal("0"), Decimal("0"))
@@ -76,6 +88,14 @@ def simulate(
     """Run targets (one per bar) through the cost-aware simulator."""
     if len(bars) != len(targets):
         raise ValueError("targets must align 1:1 with bars")
+    if any(not isinstance(t, int) or isinstance(t, bool) or t not in (-1, 0, 1) for t in targets):
+        raise ValueError("targets must be integers in {-1, 0, 1}")
+    if (
+        not isinstance(base_quantity, Decimal)
+        or not base_quantity.is_finite()
+        or base_quantity <= 0
+    ):
+        raise ValueError("base_quantity must be a finite positive Decimal")
     inst = instrument or (bars[0].instrument if bars else "BTCUSDT")
     ledger = Ledger()
     ledger.cash = Decimal("100000")

@@ -91,7 +91,7 @@ def test_aggregate_rejects_mixed_instruments():
         instrument="ETHUSDT",
         venue="binance",
     )
-    with pytest.raises(ValueError, match="mixed instruments"):
+    with pytest.raises(ValueError, match="mixed instrument/venue"):
         aggregate_bars(bars + [bar(2, 100), bar(3, 100), bar(4, 100)], 1, 5)
 
 

@@ -56,6 +56,8 @@ class OnlineTargetFeed:
     def append(self, bar: Bar) -> int:
         self.bars.append(bar)
         target = 0 if len(self.bars) <= self.warmup else self.target_fn(self.bars)
+        if not isinstance(target, int) or isinstance(target, bool) or target not in (-1, 0, 1):
+            raise ValueError("online target must be an integer in {-1, 0, 1}")
         self.targets.append(target)
         return target
 
@@ -109,6 +111,12 @@ class PaperRuntime:
         costs: CostModel = BASE,
         base_quantity: Decimal = Decimal("1"),
     ) -> None:
+        if (
+            not isinstance(base_quantity, Decimal)
+            or not base_quantity.is_finite()
+            or base_quantity <= 0
+        ):
+            raise ValueError("base_quantity must be a finite positive Decimal")
         self.costs = costs
         self.base_quantity = base_quantity
         self.gateway = RiskGateway(risk_config)
@@ -139,6 +147,10 @@ class PaperRuntime:
         instrument: str = "BTCUSDT",
         stale_at: set[int] | None = None,
     ) -> PaperReport:
+        if any(
+            not isinstance(t, int) or isinstance(t, bool) or t not in (-1, 0, 1) for t in targets
+        ):
+            raise ValueError("targets must be integers in {-1, 0, 1}")
         report = PaperReport()
         stale_at = stale_at or set()
         marks: dict[str, Decimal] = {}
@@ -184,9 +196,10 @@ class PaperRuntime:
                 if idx < len(targets):
                     desired = targets[idx]
                     pos = self.ledger.position(instrument)
-                    actual_units = (
-                        int(pos.quantity / self.base_quantity) if self.base_quantity else 0
-                    )
+                    actual_quantity = pos.quantity / self.base_quantity
+                    if actual_quantity != actual_quantity.to_integral_value():
+                        raise ValueError("position is not an integral number of base units")
+                    actual_units = int(actual_quantity)
                     # Account for a pending intent already approved.
                     if pending is not None:
                         actual_units = desired

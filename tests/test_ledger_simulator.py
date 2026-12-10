@@ -39,6 +39,18 @@ def test_long_realized_pnl_and_fees():
     assert ledger.position("BTCUSDT").is_flat
 
 
+def test_equity_requires_finite_marks_for_open_positions():
+    ledger = Ledger()
+    ledger.cash = Decimal("10000")
+    ledger.apply_fill(fill(0, BUY, "1", "100"))
+    with pytest.raises(ValueError, match="missing mark"):
+        ledger.equity({})
+    with pytest.raises(ValueError, match="invalid mark"):
+        ledger.equity({"BTCUSDT": Decimal("NaN")})
+    with pytest.raises(ValueError, match="invalid mark"):
+        ledger.equity({"BTCUSDT": Decimal("0")})
+
+
 def test_short_and_flip_accounting():
     ledger = Ledger()
     ledger.cash = Decimal("10000")
@@ -139,6 +151,10 @@ def test_split_and_holdout_guard():
         guard.evaluate_once(lambda: 1)
     with pytest.raises(ValueError):
         simulate(bars[:2], [1])
+    with pytest.raises(ValueError, match="targets must be integers"):
+        simulate(bars[:3], [2, 0, 0])
+    with pytest.raises(ValueError, match="base_quantity"):
+        simulate(bars[:3], [1, 1, 1], base_quantity=Decimal("0"))
 
 
 def test_sim_pnl_no_profitability_claim():

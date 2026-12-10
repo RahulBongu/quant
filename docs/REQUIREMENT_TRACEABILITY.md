@@ -57,6 +57,7 @@ flowcharts in `quant_trading_flowcharts_source.zip` (PNG+DOT inspected);
 | REQ-27 | No secrets/datasets tracked (PB §5) | .gitignore verified via git status | TEST_REPORT | PASS |
 | REQ-28 | No Rakazo/Agenta unless required (MI §4, PB p.14 later-only) | not introduced | pyproject/lock inspection | PASS |
 | REQ-29 | Fill-mechanics evidence without live trading (owner instruction 2026-12-08) | `execution/binance_testnet.py`, `execution/testnet_maker.py`, `scripts/maker_testnet_session.py` — testnet only, env creds, risk gateway, cleanup | `tests/test_binance_testnet.py` (17 tests); probes #1/#2 (TEST_REPORT #44–45) | IMPLEMENTED + RUN; mechanics only, not mainnet/PnL evidence |
+| REQ-30 | Recursive learning from historical data (owner instruction 2026-12-08) | `src/quant_lab/ml/{features,model,recursive}.py`, `scripts/ml_collect.py`, `scripts/ml_recursive_eval.py` — frozen ML-H01, expanding-window refits, embargoed labels | `tests/test_ml_recursive.py`; development walk-forward recorded in TEST_REPORT #51 | IMPLEMENTED + RUN (development); FAIL under base/pessimistic costs; ML holdout UNSPENT |
 
 ## Conflicts recorded
 

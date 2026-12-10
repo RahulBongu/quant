@@ -71,6 +71,10 @@ def validate_bars(
 ) -> ValidationReport:
     if interval <= timedelta(0):
         raise ValueError("interval must be positive")
+    if not isinstance(outlier_pct, Decimal) or not outlier_pct.is_finite() or outlier_pct < 0:
+        raise ValueError("outlier_pct must be a finite non-negative Decimal")
+    if max_missing_listed < 0:
+        raise ValueError("max_missing_listed must be >= 0")
     seen: set = set()
     duplicates = 0
     non_monotonic = 0

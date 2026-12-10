@@ -7,8 +7,9 @@ LLM/worker has no path to risk config, secrets, or order submission.
 ```mermaid
 flowchart TB
     RS[Research sources] --> SPEC[Versioned StrategySpec]
-    MD[Binance public BTCUSDT 1m] --> ING[Ingestion + validation<br/>immutable raw, UTC, gaps]
+    MD[Binance/Coinbase public history] --> ING[Ingestion + validation<br/>immutable raw, UTC, gaps]
     SPEC --> REG[Registry + experiment tracker<br/>failures retained]
+    ML[ML features + recursive refits<br/>simulation targets only] --> SIM
     ING --> SIM[Event simulator<br/>next-bar execution, costs]
     REG --> GATE{Predeclared gates<br/>validation + holdout + pessimistic}
     SIM --> GATE
@@ -33,6 +34,7 @@ flowchart TB
 | `execution` | Order states, idempotent IDs, bounded retries, reconciliation, snapshot recovery; optional Spot Testnet-only order path (host-allowlisted, fake funds) | blind-retry UNKNOWN; touch mainnet |
 | `research` | Registry, gates (max PAPER_APPROVED), failure taxonomy | promote to live (raises) |
 | `monitoring` | Latency, alert dedup, paper runtime (replay + live), fault injection, daily report | place mainnet/live orders (no such adapter) |
+| `ml` | Causal features/labels, frozen HistGradientBoosting model, expanding-window refits | tune on holdouts, place orders, enable live trading |
 | `workflows` | Reserved; LangGraph deferred per D-006 | — |
 
 ## Key contracts
@@ -61,3 +63,10 @@ flowchart TB
   state. The client's host allowlist makes a mainnet request impossible.
   Testnet prices/liquidity differ from mainnet, so results are fill-mechanics
   evidence, not PnL/strategy evidence.
+- **Recursive ML (research only):** `scripts/ml_recursive_eval.py --dev`
+  slices the development region before causal feature construction,
+  refits the frozen HistGradientBoosting classifier on expanding
+  windows with a one-bar label embargo, and submits only simulation
+  targets `{‐1,0,+1}` to the existing taker simulator. It cannot place
+  orders; the holdout path is marker-guarded and was not spent in the
+  v0.22.0 hardening pass.

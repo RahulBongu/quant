@@ -54,6 +54,8 @@ def train_predict_proba(X_train: np.ndarray, y_train: np.ndarray, X_test: np.nda
     """
     y = np.asarray(y_train, dtype=np.float64)
     mask = np.isfinite(y)
+    if len(np.unique(y[mask])) > 2 or not set(np.unique(y[mask])).issubset({0.0, 1.0}):
+        raise ValueError("training labels must be binary 0/1 (NaN rows are dropped)")
     X_tr_full = np.asarray(X_train, dtype=np.float64)[mask]
     y_tr = y[mask].astype(int)
     if len(np.unique(y_tr)) < 2:

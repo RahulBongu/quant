@@ -124,15 +124,26 @@ class StrategyRegistry:
             "experiments": [e.to_dict() for e in self.experiments],
         }
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(payload, indent=2, sort_keys=True))
+        tmp_path = path.with_suffix(path.suffix + ".tmp")
+        tmp_path.write_text(
+            json.dumps(payload, indent=2, sort_keys=True, allow_nan=False),
+            encoding="utf-8",
+        )
+        tmp_path.replace(path)
 
     @classmethod
     def load_json(cls, path: Path) -> StrategyRegistry:
-        payload = json.loads(path.read_text())
-        reg = cls(
-            candidates={k: CandidateStatus[v] for k, v in payload.get("candidates", {}).items()}
-        )
-        for row in payload.get("experiments", []):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("registry payload must be a JSON object")
+        raw_candidates = payload.get("candidates", {})
+        raw_experiments = payload.get("experiments", [])
+        if not isinstance(raw_candidates, dict) or not isinstance(raw_experiments, list):
+            raise ValueError("registry payload has malformed candidates/experiments")
+        reg = cls(candidates={k: CandidateStatus[v] for k, v in raw_candidates.items()})
+        for row in raw_experiments:
+            if not isinstance(row, dict):
+                raise ValueError("registry experiment record must be a JSON object")
             reg.experiments.append(ExperimentRecord(**row))
         return reg
 

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.22.0 — 2026-12-10 (reliability hardening; no strategy/holdout changes)
+
+- **Data invariants:** `Bar` now rejects non-finite/non-positive prices,
+  negative volume, and OHLC envelope violations at construction;
+  canonical CSV parsing rejects schema drift, duplicates, and
+  non-chronological rows; manifest building rejects duplicates and
+  mixed instrument/venue pairs. Aggregation rejects mixed venues too.
+- **Accounting safety:** `Ledger.equity()` fails closed on missing or
+  invalid marks for open positions; `Fill` requires finite values while
+  still allowing negative maker-rebate fees.
+- **Simulator boundaries:** taker/maker/paper targets must be integers
+  in `{-1,0,1}`; base quantities and cost fields must be finite (costs
+  non-negative except signed maker fees/rebates).
+- **Registry durability:** JSON saves are atomic (tmp + replace),
+  `allow_nan=False`, and loads validate payload shape.
+- **ML boundaries:** finite OHLCV required for features/labels; labels
+  must be binary; recursive probabilities must lie in `[0,1]`.
+- **Packaging/CI/docs:** package version aligned to 0.22.0; heavy
+  dependencies moved to optional extras (`ml`, `nautilus`, `parquet`)
+  with the full pinned lockfile unchanged for WSL; GitHub Actions
+  checks workflow added; architecture/traceability/README synchronized
+  (ML module, current test counts).
+- **No evaluation changes:** no holdout spent, no consumed segment
+  reused, no strategy/risk semantics changed beyond input validation.
+  Live/mainnet DISABLED.
+
 ## 0.21.0 — 2026-12-08 (recursive ML learner built; ML-H01 holdout unspent)
 
 - Owner-directed new system: **recursive learning** from historical

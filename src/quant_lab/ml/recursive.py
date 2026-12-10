@@ -57,6 +57,10 @@ def recursive_predictions(
         raise ValueError("X and y must align 1:1")
     if not (0 < initial_train_end < dev_end <= n):
         raise ValueError("require 0 < initial_train_end < dev_end <= len(X)")
+    if warmup < 0 or initial_train_end <= warmup:
+        raise ValueError("require initial_train_end > warmup >= 0")
+    if step <= 0 or embargo < 0:
+        raise ValueError("require step > 0 and embargo >= 0")
     probs = np.full(n, np.nan)
     fold_records: list[dict] = []
     for fold in fold_bounds(
@@ -72,6 +76,9 @@ def recursive_predictions(
         p = np.asarray(fit_predict(X_tr, y_tr, X_te), dtype=np.float64)
         if len(p) != len(X_te):
             raise ValueError("fit_predict returned wrong-length probabilities")
+        observed = p[np.isfinite(p)]
+        if observed.size and ((observed < 0.0) | (observed > 1.0)).any():
+            raise ValueError("fit_predict returned probabilities outside [0, 1]")
         probs[fold.test_start : fold.test_end_exclusive] = p
         fold_records.append(
             {

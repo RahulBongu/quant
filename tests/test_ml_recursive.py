@@ -122,6 +122,26 @@ def test_fold_bounds_embargo_and_discipline() -> None:
     assert folds[-1].test_end_exclusive == 1500
 
 
+def test_recursive_rejects_invalid_probabilities_and_bounds() -> None:
+    bars = _bars(600)
+    _, X = causal_features(bars)
+    y = direction_labels(bars)
+
+    def bad_fit_predict(X_tr, y_tr, X_te):
+        return np.full(len(X_te), 1.5)
+
+    with pytest.raises(ValueError, match="outside \\[0, 1\\]"):
+        recursive_predictions(
+            X, y, dev_end=500, fit_predict=bad_fit_predict,
+            initial_train_end=300, step=100,
+        )
+    with pytest.raises(ValueError, match="initial_train_end > warmup"):
+        recursive_predictions(
+            X, y, dev_end=500, fit_predict=lambda *_a: np.array([]),
+            initial_train_end=WARMUP_BARS, step=100,
+        )
+
+
 def test_recursive_predictions_never_train_on_test() -> None:
     bars = _bars(600)
     _, X = causal_features(bars)

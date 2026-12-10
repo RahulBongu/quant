@@ -99,6 +99,14 @@ def causal_features(bars: list[Bar]) -> tuple[list[str], np.ndarray]:
     lows = np.array([float(b.low) for b in bars], dtype=np.float64)
     vols = np.array([float(b.volume) for b in bars], dtype=np.float64)
 
+    if not (
+        np.isfinite(closes).all()
+        and np.isfinite(opens).all()
+        and np.isfinite(highs).all()
+        and np.isfinite(lows).all()
+        and np.isfinite(vols).all()
+    ):
+        raise ValueError("causal_features requires finite OHLCV inputs")
     cols: list[np.ndarray] = []
     with np.errstate(divide="ignore", invalid="ignore"):
         logc = np.log(closes)
@@ -153,6 +161,8 @@ def direction_labels(bars: list[Bar]) -> np.ndarray:
     if n < 2:
         return y
     closes = np.array([float(b.close) for b in bars], dtype=np.float64)
+    if not np.isfinite(closes).all():
+        raise ValueError("direction_labels requires finite closes")
     with np.errstate(divide="ignore", invalid="ignore"):
         rets = np.log(closes[1:] / closes[:-1])
     y[:-1] = (rets > 0).astype(np.float64)
@@ -186,6 +196,8 @@ def fold_bounds(
         raise ValueError("step must be > 0")
     if embargo < 0:
         raise ValueError("embargo must be >= 0")
+    if warmup < 0 or first_test_start <= warmup or end <= first_test_start:
+        raise ValueError("require warmup < first_test_start < end")
     folds: list[FoldBounds] = []
     s = first_test_start
     while s < end:
